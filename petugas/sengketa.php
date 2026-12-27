@@ -1,8 +1,8 @@
 <?php
-/** RODAKES — Penyelesaian sengketa tingkat pertama (Admin Keuangan). Copyright © 2026 RODAKES · mitafbr. */
+/** RODAKES — Penyelesaian sengketa tingkat pertama (Admin). Copyright © 2026 RODAKES · mitafbr. */
 require __DIR__ . '/../includes/bootstrap.php';
 require __DIR__ . '/_lib.php';
-$me = require_role(['keuangan']);
+$me = require_role(['pengelola']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $s = one("SELECT s.*, p.deposit, p.denda, p.peminjam_id, p.mitra_id, p.tgl_kembali, p.status pstatus, p.kode pkode FROM sengketa s JOIN pinjaman p ON p.id=s.pinjaman_id WHERE s.id=? AND s.status='bukti'", [(int)post('id')]);
     if ($s) {
@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $st = post('strike');
         if ($st === 'peminjam') beri_strike((int)$s['peminjam_id'], 'Keputusan sengketa ' . $s['kode']);
         if ($st === 'mitra') beri_strike((int)$s['mitra_id'], 'Keputusan sengketa ' . $s['kode']);
-        foreach ([$s['peminjam_id'], $s['mitra_id']] as $uid) notify((int)$uid, 'Sengketa diputuskan', $s['kode'] . ': ' . $kep . ($pot ? ' Potongan deposit ' . rp($pot) . '.' : '') . ' Boleh banding sekali ke Pengelola.');
+        foreach ([$s['peminjam_id'], $s['mitra_id']] as $uid) notify((int)$uid, 'Sengketa diputuskan', $s['kode'] . ': ' . $kep . ($pot ? ' Potongan deposit ' . rp($pot) . '.' : '') . ' Boleh banding sekali ke Admin.');
         flash('Sengketa ' . $s['kode'] . ' diputuskan.');
     }
     redirect('petugas/sengketa.php');
@@ -29,7 +29,7 @@ if ($sel) {
 }
 staff_start('Sengketa', 'petugas/sengketa.php');
 ?>
-<div class="page-head"><div style="flex:1"><span class="sub">Admin Keuangan</span><h1>Sengketa</h1><span class="sub">Bandingkan foto kondisi saat serah & kembali, cerita kedua pihak, lalu putuskan. Dana tetap ditahan selama proses.</span></div></div>
+<div class="page-head"><div style="flex:1"><span class="sub">Admin</span><h1>Sengketa</h1><span class="sub">Bandingkan foto kondisi saat serah & kembali, cerita kedua pihak, lalu putuskan. Dana tetap ditahan selama proses.</span></div></div>
 <div class="chips"><a class="chip<?= $f === 'aktif' ? ' on' : '' ?>" href="?f=aktif">Perlu diputuskan</a><a class="chip<?= $f === 'riwayat' ? ' on' : '' ?>" href="?f=riwayat">Riwayat</a></div>
 <div class="row" style="align-items:flex-start;gap:20px">
   <section class="glass card stack rv" style="flex:1 1 280px">

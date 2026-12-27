@@ -1,8 +1,8 @@
 <?php
-/** RODAKES — Verifikasi alat baru dari Mitra (Verifikator). Copyright © 2026 RODAKES · mitafbr. */
+/** RODAKES — Verifikasi alat baru dari Mitra (Admin). Copyright © 2026 RODAKES · mitafbr. */
 require __DIR__ . '/../includes/bootstrap.php';
 require __DIR__ . '/_lib.php';
-$me = require_role(['verifikator']);
+$me = require_role(['pengelola']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $a = one("SELECT * FROM alat WHERE id=? AND status='verifikasi'", [(int)post('id')]);
     if ($a) {
@@ -16,16 +16,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('petugas/alat_baru.php');
 }
 $list = all("SELECT a.*, u.nama mitra_nama, u.level, u.status_verif FROM alat a JOIN users u ON u.id=a.mitra_id WHERE a.status='verifikasi' ORDER BY a.created_at");
-$riwayat = all("SELECT a.*, u.nama mitra_nama FROM alat a JOIN users u ON u.id=a.mitra_id WHERE a.status IN ('ditolak') OR (a.status<>'verifikasi' AND a.created_at > DATE_SUB(NOW(), INTERVAL 30 DAY)) ORDER BY a.id DESC LIMIT 10");
+$riwayat = all("SELECT a.*, u.nama mitra_nama FROM alat a JOIN users u ON u.id=a.mitra_id WHERE a.status IN ('ditolak') OR (a.status<>'verifikasi' AND a.created_at > now() - INTERVAL '30 days') ORDER BY a.id DESC LIMIT 10");
 staff_start('Alat baru', 'petugas/alat_baru.php');
 ?>
-<div class="page-head"><div style="flex:1"><span class="sub">Verifikator</span><h1>Verifikasi alat baru</h1><span class="sub">Cek foto asli (ada kode verifikasi di kertas), kelayakan, dan larangan alat sekali pakai/obat (BR-12).</span></div></div>
+<div class="page-head"><div style="flex:1"><span class="sub">Admin</span><h1>Verifikasi alat baru</h1><span class="sub">Cek foto asli (ada kode verifikasi di kertas), kelayakan, dan larangan alat sekali pakai/obat (BR-12).</span></div></div>
 <?php if (!$list): ?><div class="glass card empty rv">Tidak ada alat yang menunggu verifikasi. ✨</div><?php endif; ?>
 <?php foreach ($list as $a): $max = (int)setting('max_' . $a['kategori'], 10000); ?>
 <section class="glass card stack rv">
   <div class="row"><span style="flex:1"><small style="font-weight:800;letter-spacing:.12em;color:var(--blue)"><?= e($a['kode']) ?> · <?= e(strtoupper($a['kategori'])) ?></small><br><b style="font-size:20px"><?= e($a['nama']) ?></b> <small class="muted"><?= e($a['merek']) ?></small></span><?= pill('Risiko ' . $a['risiko'], $a['risiko'] === 'tinggi' ? 'err' : 'ok') ?></div>
   <div class="grid g4"><?= berkas($a['foto1'], 'Depan') ?><?= berkas($a['foto2'], 'Samping') ?><?= berkas($a['foto3'], 'Detail') ?><?= berkas($a['foto4'], 'Kode + alat') ?></div>
-  <?php if ($a['video']): ?><div style="max-width:360px"><?= berkas($a['video'], 'Video') ?></div><?php endif; ?>
   <div class="kv"><div><small>Kode verifikasi yang harus terlihat</small><b style="color:var(--pink3);letter-spacing:.08em"><?= e($a['kode_verif']) ?></b></div><div><small>Mitra</small><b><?= e($a['mitra_nama']) ?></b> <small class="muted"><?= e($a['level']) ?> · <?= e($a['status_verif']) ?></small></div><div><small>Tarif / hari</small><b <?= $a['tarif'] > $max ? 'style="color:#B33"' : '' ?>><?= rp($a['tarif']) ?></b> <small class="muted">maks <?= rp($max) ?></small></div><div><small>Deposit</small><b><?= rp($a['deposit']) ?></b></div><div><small>Lokasi</small><b><?= e($a['kecamatan']) ?></b></div><div><small>Komponen sekali pakai</small><b><?= $a['kit_opsi'] === 'disediakan' ? 'Disediakan ' . rp($a['harga_kit']) : 'Dibeli peminjam' ?></b></div></div>
   <?php if ($a['deskripsi']): ?><p class="small" style="margin:0"><?= nl2br(e($a['deskripsi'])) ?></p><?php endif; ?>
   <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $a['id'] ?>">

@@ -20,13 +20,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$larang) {
         if ($a['risiko'] === 'tinggi') { $surat = upload('surat', 'surat_dokter'); $dok = 'menunggu'; } // BR-08
         $b = hitung_biaya($a, $u, $hari, $cara, $zona, $jemput, $kitMitra);
         $kode = kode_pinjaman();
-        q('INSERT INTO pinjaman (kode,alat_id,peminjam_id,mitra_id,hari,tipe_tarif,sewa,subsidi,deposit,biaya_layanan,ongkir,kit,nominal_unik,total,cara,zona,jemput,tempat,waktu_temu,surat_dokter,dokter_status,status,kode_serah,kode_kembali)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,"diajukan",?,?)',
+        q("INSERT INTO pinjaman (kode,alat_id,peminjam_id,mitra_id,hari,tipe_tarif,sewa,subsidi,deposit,biaya_layanan,ongkir,kit,nominal_unik,total,cara,zona,jemput,tempat,waktu_temu,surat_dokter,dokter_status,status,kode_serah,kode_kembali)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'diajukan',?,?)",
           [$kode, $a['id'], $u['id'], $a['mitra_id'], $hari, $u['prioritas'], $b['sewa'], $b['subsidi'], $b['deposit'], $b['layanan'], $b['ongkir'], $b['kit'], $b['unik'], $b['total'], $cara, $cara === 'antar' ? $zona : null, $jemput ? 1 : 0, $tempat, $waktu, $surat, $dok, kode6(), kode6()]);
         notify((int)$a['mitra_id'], 'Permintaan baru', $u['nama'] . ' ingin meminjam ' . $a['nama'] . ' selama ' . $hari . ' hari.');
-        flash('Pengajuan ' . $kode . ' terkirim. Mitra punya 12 jam untuk menerima.');
+        flash('Pengajuan ' . $kode . ' terkirim. Tunggu Mitra menerima.');
         redirect('peminjam/pinjaman.php');
-    } catch (Throwable $e) { flash($e->getMessage(), 'err'); redirect('peminjam/ajukan.php?alat=' . $a['id']); }
+    } catch (Throwable $e) { flash(pesan_galat($e), 'err'); redirect('peminjam/ajukan.php?alat=' . $a['id']); }
 }
 $calc = ['tarif' => (int)$a['tarif'], 'prio' => $u['prioritas'], 'deposit' => (int)round($a['deposit'] * deposit_pct($u['level']) / 100), 'layanan' => (int)setting('biaya_layanan', 2000),
          'ongkir' => [(int)setting('ongkir_z1'), (int)setting('ongkir_z2'), (int)setting('ongkir_z3')], 'kit' => $a['kit_opsi'] === 'disediakan', 'hargaKit' => (int)$a['harga_kit']];
@@ -61,7 +61,7 @@ dash_start('Ajukan pinjam', 'lagoon', menu_peminjam($u), 'katalog.php', ['switch
     <section class="glass card stack rv">
       <b style="font-size:17px">Alat risiko tinggi</b>
       <div class="grid g2">
-        <label class="drop"><input type="file" name="surat" accept="image/*,application/pdf" required><b>Unggah surat dokter</b><small>masih berlaku · dicek Verifikator (BR-08)</small></label>
+        <label class="drop"><input type="file" name="surat" accept="image/*,application/pdf" required><b>Unggah surat dokter</b><small>masih berlaku · dicek Admin (BR-08)</small></label>
         <?php if ($a['kit_opsi'] === 'disediakan'): ?>
           <div class="stack" style="gap:8px"><small style="font-weight:700">Komponen sekali pakai</small>
             <label class="opt"><input type="radio" name="kit" value="sendiri" checked><b>Beli sendiri di apotek</b><small>kit jadi milikmu</small></label>

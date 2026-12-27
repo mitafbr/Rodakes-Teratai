@@ -4,13 +4,13 @@ require __DIR__ . '/includes/bootstrap.php';
 
 $id = (int)get('id');
 $a = one("SELECT a.*, u.nama AS mitra_nama, u.level AS mitra_level FROM alat a JOIN users u ON u.id=a.mitra_id WHERE a.id=? AND a.status IN ('tersedia','dipinjam','dibersihkan')", [$id]);
-if (!$a) { http_response_code(404); exit('Alat tidak ditemukan.'); }
+if (!$a) { halaman_pesan(404, 'Alat tidak ditemukan', 'Alat ini sudah tidak tampil di katalog.'); }
 $u = user();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$u || $u['role'] !== 'peminjam') { flash('Masuk sebagai peminjam dulu.', 'err'); redirect('login.php'); }
     if (post('aksi') === 'antre') {
-        q('INSERT IGNORE INTO daftar_tunggu (alat_id, user_id) VALUES (?,?)', [$id, $u['id']]);
+        q('INSERT INTO daftar_tunggu (alat_id, user_id) VALUES (?,?) ON CONFLICT DO NOTHING', [$id, $u['id']]);
         flash('Kamu masuk daftar tunggu. Kami kabari saat alat lolos Mekar Bersih.');
     } elseif (post('aksi') === 'keluar') {
         q('DELETE FROM daftar_tunggu WHERE alat_id=? AND user_id=?', [$id, $u['id']]);

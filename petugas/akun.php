@@ -1,48 +1,52 @@
 <?php
-/** RODAKES — Kelola akun petugas & pembekuan pengguna (Pengelola). Copyright © 2026 RODAKES · mitafbr. */
+/** RODAKES — Kelola pengguna & sandi admin. Admin hanya satu, jadi tidak ada pembuatan akun petugas. Copyright © 2026 RODAKES · mitafbr. */
 require __DIR__ . '/../includes/bootstrap.php';
 $me = require_role(['pengelola']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $a = post('aksi');
-        if ($a === 'buat') {
-            $role = post('role'); $user = strtolower(preg_replace('/[^a-z0-9_]/i', '', post('username'))); $nama = trim(post('nama'));
-            if (!in_array($role, ['verifikator', 'keuangan', 'pengelola'], true) || strlen($user) < 4 || mb_strlen($nama) < 3) throw new RuntimeException('Lengkapi nama, username (≥ 4 huruf), dan peran.');
-            if (val('SELECT 1 FROM users WHERE username=?', [$user])) throw new RuntimeException('Username sudah dipakai.');
-            $pw = 'Rdk-' . substr(bin2hex(random_bytes(4)), 0, 6);
-            q('INSERT INTO users (nama, username, password, role, status_verif, otp_ok) VALUES (?,?,?,?,"disetujui",1)', [$nama, $user, password_hash($pw, PASSWORD_DEFAULT), $role]);
-            $_SESSION['pw_baru'] = [$user, $pw];
-            flash('Akun ' . $user . ' dibuat.');
+        if ($a === 'sandi') {
+            $pw = (string)($_POST['baru'] ?? '');
+            if (!batas('sandi-admin', 10, 900)) throw new RuntimeException('Terlalu banyak percobaan. Tunggu 15 menit.');
+            if (!password_verify((string)($_POST['lama'] ?? ''), $me['password'])) throw new RuntimeException('Kata sandi lama salah.');
+            if (strlen($pw) < 10) throw new RuntimeException('Kata sandi baru minimal 10 karakter.');
+            if ($pw !== (string)($_POST['ulang'] ?? '')) throw new RuntimeException('Kedua kata sandi baru tidak sama.');
+            $h = password_hash($pw, PASSWORD_DEFAULT);
+            q('UPDATE users SET password=? WHERE id=?', [$h, $me['id']]);
+            session_regenerate_id(true);
+            $_SESSION['pwv'] = versi_sandi($h);
+            flash('Kata sandi admin diganti. Perangkat lain otomatis keluar.');
         } else {
-            $t = one('SELECT * FROM users WHERE id=?', [(int)post('id')]);
-            if (!$t || $t['id'] == $me['id']) throw new RuntimeException('Tidak bisa mengubah akunmu sendiri di sini.');
+            $t = one("SELECT * FROM users WHERE id=? AND role='peminjam'", [(int)post('id')]);
+            if (!$t) throw new RuntimeException('Pengguna tidak ditemukan.');
             if ($a === 'aktif') { q('UPDATE users SET aktif=1-aktif WHERE id=?', [$t['id']]); flash($t['nama'] . ($t['aktif'] ? ' dinonaktifkan.' : ' diaktifkan.')); }
-            if ($a === 'reset') { $pw = 'Rdk-' . substr(bin2hex(random_bytes(4)), 0, 6); q('UPDATE users SET password=? WHERE id=?', [password_hash($pw, PASSWORD_DEFAULT), $t['id']]); $_SESSION['pw_baru'] = [$t['username'] ?: $t['email'], $pw]; flash('Kata sandi ' . $t['nama'] . ' direset.'); }
-            if ($a === 'cair') { q('UPDATE users SET dibekukan_sampai=NULL, strike=0 WHERE id=?', [$t['id']]); notify((int)$t['id'], 'Akun aktif kembali', 'Pembekuan akunmu dicabut oleh Pengelola.'); flash('Pembekuan ' . $t['nama'] . ' dicabut.'); }
+            if ($a === 'reset') { $pw = 'Rdk-' . bin2hex(random_bytes(5)); q('UPDATE users SET password=? WHERE id=?', [password_hash($pw, PASSWORD_DEFAULT), $t['id']]); $_SESSION['pw_baru'] = [$t['email'], $pw]; flash('Kata sandi ' . $t['nama'] . ' direset.'); }
+            if ($a === 'cair') { q('UPDATE users SET dibekukan_sampai=NULL, strike=0 WHERE id=?', [$t['id']]); notify((int)$t['id'], 'Akun aktif kembali', 'Strike dan pembekuan akunmu dicabut oleh Admin.'); flash('Strike ' . $t['nama'] . ' dicabut.'); }
         }
-    } catch (Throwable $e) { flash($e->getMessage(), 'err'); }
-    redirect('petugas/akun.php');
+    } catch (Throwable $e) { flash(pesan_galat($e), 'err'); }
+    redirect('petugas/akun.php' . (post('q') !== '' ? '?q=' . urlencode(post('q')) : ''));
 }
 $pwBaru = $_SESSION['pw_baru'] ?? null; unset($_SESSION['pw_baru']);
-$staff = all("SELECT * FROM users WHERE role<>'peminjam' ORDER BY FIELD(role,'pengelola','verifikator','keuangan'), nama");
-$beku = all("SELECT * FROM users WHERE role='peminjam' AND (dibekukan_sampai >= CURDATE() OR strike > 0) ORDER BY dibekukan_sampai DESC, strike DESC");
-staff_start('Akun petugas', 'petugas/akun.php');
+$cari = get('q');
+$sql = "SELECT * FROM users WHERE role='peminjam'"; $arg = [];
+if ($cari !== '') { $sql .= ' AND (nama ILIKE ? OR email ILIKE ? OR hp ILIKE ?)'; $arg = array_fill(0, 3, "%$cari%"); }
+$list = all($sql . ' ORDER BY (strike > 0 OR dibekukan_sampai >= CURRENT_DATE) DESC, id DESC LIMIT 100', $arg);
+staff_start('Pengguna', 'petugas/akun.php');
 ?>
-<div class="page-head"><div style="flex:1"><span class="sub">Pengelola</span><h1>Akun petugas</h1><span class="sub">Petugas masuk lewat pintu petugas dengan username. Kata sandi sementara hanya tampil sekali.</span></div></div>
-<?php if ($pwBaru): ?><div class="glass card row rv" style="background:rgba(226,181,74,.2)"><span style="flex:1">Kata sandi sementara untuk <b><?= e($pwBaru[0]) ?></b>. Catat dan berikan langsung ke petugas:</span><span class="code" style="font-size:24px"><?= e($pwBaru[1]) ?></span><button class="btn sm" type="button" data-copy="<?= e($pwBaru[1]) ?>">Salin</button></div><?php endif; ?>
-<div class="row" style="align-items:flex-start;gap:20px">
-  <section class="glass card rv" style="flex:2 1 520px"><div class="scroll-x"><table class="tbl"><thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th>Status</th><th></th></tr></thead><tbody>
-    <?php foreach ($staff as $s): ?><tr><td><b><?= e($s['nama']) ?></b></td><td><?= e($s['username']) ?></td><td><?= pill(ROLE_NAME[$s['role']], ['pengelola' => 'gold', 'verifikator' => 'info', 'keuangan' => 'ok'][$s['role']]) ?></td><td><?= $s['aktif'] ? pill('Aktif', 'ok') : pill('Nonaktif', 'mute') ?></td>
-      <td><?php if ($s['id'] != $me['id']): ?><form method="post" class="row" style="gap:6px;justify-content:flex-end"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $s['id'] ?>"><button class="btn ghost sm" name="aksi" value="reset">Reset sandi</button><button class="btn <?= $s['aktif'] ? 'danger' : 'green' ?> sm" name="aksi" value="aktif"><?= $s['aktif'] ? 'Nonaktifkan' : 'Aktifkan' ?></button></form><?php else: ?><small class="muted">kamu</small><?php endif; ?></td></tr><?php endforeach; ?>
-  </tbody></table></div></section>
-  <form method="post" class="glass card stack rv" style="flex:1 1 300px"><?= csrf_field() ?><input type="hidden" name="aksi" value="buat"><b style="font-size:17px">Tambah petugas</b>
-    <label class="f">Nama<input class="in" name="nama" required></label>
-    <label class="f">Username<input class="in" name="username" required pattern="[A-Za-z0-9_]{4,}" placeholder="mis. verif02"></label>
-    <div class="chips"><?php foreach (['verifikator' => 'Verifikator', 'keuangan' => 'Admin Keuangan', 'pengelola' => 'Pengelola'] as $k => $l): ?><label class="chip"><input type="radio" name="role" value="<?= $k ?>" required <?= $k === 'verifikator' ? 'checked' : '' ?>><?= $l ?></label><?php endforeach; ?></div>
-    <button class="btn gold">Buat akun</button></form>
-</div>
-<section class="glass card rv"><b>Pengguna dengan strike / dibekukan</b><div class="scroll-x"><table class="tbl"><thead><tr><th>Nama</th><th>Strike</th><th>Dibekukan sampai</th><th></th></tr></thead><tbody>
-  <?php foreach ($beku as $b): ?><tr><td><?= e($b['nama']) ?></td><td><?= (int)$b['strike'] ?>/3</td><td><?= $b['dibekukan_sampai'] ? tgl($b['dibekukan_sampai']) : '-' ?></td><td><form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $b['id'] ?>"><button class="btn ghost sm" name="aksi" value="cair">Cabut strike/beku</button></form></td></tr><?php endforeach; ?>
-  <?php if (!$beku): ?><tr><td colspan="4" class="empty">Tidak ada.</td></tr><?php endif; ?>
+<div class="page-head"><div style="flex:1"><span class="sub">Admin</span><h1>Pengguna</h1><span class="sub">Nonaktifkan akun bermasalah, reset sandi yang lupa, atau cabut strike. Yang kena strike tampil paling atas.</span></div>
+  <form class="row" method="get"><input class="in" name="q" value="<?= e($cari) ?>" placeholder="Cari nama / email / HP" style="min-height:44px;width:220px"><button class="btn sm">Cari</button></form></div>
+<?php if ($pwBaru): ?><div class="glass card row rv" style="background:rgba(226,181,74,.2)"><span style="flex:1">Kata sandi sementara untuk <b><?= e($pwBaru[0]) ?></b>. Hanya tampil sekali, kirim langsung ke orangnya:</span><span class="code" style="font-size:22px;letter-spacing:.04em"><?= e($pwBaru[1]) ?></span><button class="btn sm" type="button" data-copy="<?= e($pwBaru[1]) ?>">Salin</button></div><?php endif; ?>
+<section class="glass card rv"><div class="scroll-x"><table class="tbl"><thead><tr><th>Nama</th><th>Kontak</th><th>Status</th><th>Strike</th><th></th></tr></thead><tbody>
+  <?php foreach ($list as $s): $beku = $s['dibekukan_sampai'] && $s['dibekukan_sampai'] >= date('Y-m-d'); ?><tr><td><b><?= e($s['nama']) ?></b><br><small class="muted">Level <?= e($s['level']) ?> · daftar <?= tgl($s['created_at']) ?></small></td><td><small><?= e($s['email']) ?><br><?= e($s['hp']) ?></small></td>
+    <td><?= $s['aktif'] ? pill(['menunggu' => 'Menunggu verifikasi', 'disetujui' => 'Aktif', 'ditolak' => 'Verifikasi ditolak'][$s['status_verif']], ['menunggu' => 'warn', 'disetujui' => 'ok', 'ditolak' => 'err'][$s['status_verif']]) : pill('Nonaktif', 'mute') ?></td>
+    <td><?= (int)$s['strike'] ?>/3<?= $beku ? '<br><small>beku s.d. ' . tgl($s['dibekukan_sampai']) . '</small>' : '' ?></td>
+    <td><form method="post" class="row" style="gap:6px;justify-content:flex-end"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $s['id'] ?>"><input type="hidden" name="q" value="<?= e($cari) ?>"><?php if ($s['strike'] || $beku): ?><button class="btn ghost sm" name="aksi" value="cair">Cabut strike</button><?php endif; ?><button class="btn ghost sm" name="aksi" value="reset">Reset sandi</button><button class="btn <?= $s['aktif'] ? 'danger' : 'green' ?> sm" name="aksi" value="aktif"><?= $s['aktif'] ? 'Nonaktifkan' : 'Aktifkan' ?></button></form></td></tr><?php endforeach; ?>
+  <?php if (!$list): ?><tr><td colspan="5" class="empty">Belum ada pengguna.</td></tr><?php endif; ?>
 </tbody></table></div></section>
+<form method="post" class="glass card stack rv" style="max-width:460px" autocomplete="on"><?= csrf_field() ?><input type="hidden" name="aksi" value="sandi"><b style="font-size:17px">Ganti sandi admin</b>
+  <input type="hidden" name="username" value="<?= e($me['username']) ?>" autocomplete="username">
+  <label class="f">Kata sandi lama<input class="in" type="password" name="lama" required autocomplete="current-password"></label>
+  <label class="f">Kata sandi baru<input class="in" type="password" name="baru" required minlength="10" autocomplete="new-password"></label>
+  <label class="f">Ulangi kata sandi baru<input class="in" type="password" name="ulang" required minlength="10" autocomplete="new-password"></label>
+  <button class="btn gold">Ganti sandi</button></form>
 <?php dash_end(); ?>

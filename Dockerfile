@@ -1,21 +1,10 @@
-# RODAKES — image web: PHP 8.3 + Apache
+# RODAKES — image web untuk pengembangan lokal: PHP 8.4 + PostgreSQL
 # Copyright © 2026 RODAKES · mitafbr. All Rights Reserved.
-FROM php:8.3-apache
-
-# Ekstensi PHP untuk MySQL/MariaDB
-RUN docker-php-ext-install pdo_mysql
-
-# Apache: izinkan .htaccess, aktifkan header keamanan & rewrite
-RUN a2enmod rewrite headers \
- && sed -ri 's!AllowOverride None!AllowOverride All!g' /etc/apache2/apache2.conf \
- && echo "ServerName localhost" > /etc/apache2/conf-available/servername.conf \
- && a2enconf servername
-
-# Pengaturan PHP (batas unggah, zona waktu, error)
-COPY docker/php.ini /usr/local/etc/php/conf.d/rodakes.ini
-
-WORKDIR /var/www/html
-COPY . /var/www/html
-RUN mkdir -p uploads && chown -R www-data:www-data uploads
-
+FROM php:8.4-cli
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev \
+ && docker-php-ext-install pdo_pgsql \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY . /app
 EXPOSE 80
+CMD ["php", "-c", "api/php.ini", "-S", "0.0.0.0:80", "-t", "public", "api/index.php"]

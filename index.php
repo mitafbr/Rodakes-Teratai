@@ -6,7 +6,7 @@
 require __DIR__ . '/includes/bootstrap.php';
 
 $alat = all("SELECT a.*, u.level AS mitra_level FROM alat a JOIN users u ON u.id = a.mitra_id
-             WHERE a.status IN ('tersedia','dipinjam','dibersihkan') AND a.tampil = 1 ORDER BY FIELD(a.status,'tersedia','dipinjam','dibersihkan'), a.id LIMIT 6");
+             WHERE a.status IN ('tersedia','dipinjam','dibersihkan') AND a.tampil = 1 ORDER BY CASE a.status WHEN 'tersedia' THEN 1 WHEN 'dipinjam' THEN 2 ELSE 3 END, a.id LIMIT 6");
 $jumlahAlat = (int)val("SELECT COUNT(*) FROM alat WHERE status IN ('tersedia','dipinjam','dibersihkan')");
 $terbantu = (int)val("SELECT COALESCE(SUM(terbantu),0) FROM alat");
 $b = [(int)setting('bagi_mitra', 60), (int)setting('bagi_rodakes', 25), (int)setting('bagi_sosial', 10), (int)setting('bagi_lindung', 5)];
@@ -21,13 +21,13 @@ public_nav();
     <h1 class="h1">Satu alat,<br><span>mekar</span> untuk<br>banyak orang.</h1>
     <p class="lead">Kursi roda, walker, nebulizer, dan tabung oksigen yang menganggur di rumah bisa dipinjam tetangga yang butuh. RODAKES menjadi jembatannya: identitas terverifikasi, uang ditahan aman, dan alat selalu dibersihkan sebelum berpindah tangan.</p>
     <div class="grid g2" style="max-width:580px">
-      <a href="<?= base_url('login.php') ?>" class="glass lift door">
+      <a href="<?= base_url('katalog.php') ?>" class="glass lift door">
         <span class="ic" style="background:linear-gradient(150deg,#F06C9B,#B0386B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span>
-        <b>Pinjam Alat</b><span>Untuk peminjam dan Mitra pemilik alat. Satu akun bisa keduanya.</span><span style="font-weight:800;color:var(--pink3)">Daftar / masuk →</span>
+        <b>Pinjam Alat</b><span>Lihat alat yang tersedia di kecamatanmu, lalu ajukan pinjam.</span><span style="font-weight:800;color:var(--pink3)">Buka katalog →</span>
       </a>
-      <a href="<?= base_url('login.php?pintu=petugas') ?>" class="glass lift door">
-        <span class="ic" style="background:linear-gradient(150deg,#3BB7B0,#0F5C63)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-        <b>Masuk Petugas</b><span>Verifikator, Admin Keuangan, dan Pengelola RODAKES.</span><span style="font-weight:800;color:var(--teal)">Masuk →</span>
+      <a href="<?= base_url('daftar.php') ?>" class="glass lift door">
+        <span class="ic" style="background:linear-gradient(150deg,#3BB7B0,#0F5C63)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+        <b>Pinjamkan Alat</b><span>Punya alat menganggur? Jadi Mitra. Satu akun bisa meminjam dan meminjamkan.</span><span style="font-weight:800;color:var(--teal)">Daftar akun →</span>
       </a>
     </div>
     <div class="stats">
@@ -39,8 +39,8 @@ public_nav();
   <div class="lotus-stage">
     <div class="koi-orbit hide-sm" aria-hidden="true"><img src="<?= base_url('assets/img/koi.webp') ?>" alt="" style="width:120px"><img class="k2" src="<?= base_url('assets/img/koi.webp') ?>" alt="" style="width:90px"></div>
     <div class="lotus-main" data-bloom role="button" tabindex="0" aria-label="Bunga teratai, klik untuk mekar lagi"><?= lotus('side', 'Bunga teratai merah muda mekar di air jernih') ?></div>
-    <div class="glass floaty hide-sm" style="left:0;top:60px"><span class="fi" style="background:#FDE6EE;color:var(--pink3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="19" r="3"/><circle cx="18" cy="19" r="2"/><path d="M6 4h3l2 9h7M11 9h6"/></svg></span><span><b>Kursi Roda Standar</b><small>Tembalang · Rp5.000/hari</small></span></div>
-    <div class="glass floaty hide-sm" style="right:0;top:250px;animation-delay:-2s"><span class="fi" style="background:#DDF1E8;color:var(--green)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span><b>Lolos Mekar Bersih</b><small>6 langkah · 4 foto</small></span></div>
+    <div class="glass floaty hide-sm" style="left:0;top:60px"><span class="fi" style="background:#FDE6EE;color:var(--pink3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="19" r="3"/><circle cx="18" cy="19" r="2"/><path d="M6 4h3l2 9h7M11 9h6"/></svg></span><span><b>Alat dari tetangga</b><small>kursi roda, walker, nebulizer</small></span></div>
+    <div class="glass floaty hide-sm" style="right:0;top:250px;animation-delay:-2s"><span class="fi" style="background:#DDF1E8;color:var(--green)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span><b>Lolos Mekar Bersih</b><small>6 langkah + foto bukti</small></span></div>
     <div class="glass floaty hide-sm" style="left:60px;bottom:90px;animation-delay:-4s;flex-direction:column;align-items:flex-start;gap:0"><small>Kode serah terima</small><b style="font-size:22px;letter-spacing:.25em;color:var(--teal)">482 913</b></div>
     <span class="glass hint">Klik bunga untuk mekar · klik air untuk riak</span>
   </div>
@@ -53,8 +53,8 @@ public_nav();
   <div class="steps">
     <?php $steps = [
         ['Cari & ajukan', 'Pilih alat di kecamatanmu, tentukan tanggal dan cara serah terima.', 'Peminjam', '#F06C9B,#C2457A'],
-        ['Mitra menerima', 'Alat berisiko tinggi dicek surat dokternya oleh Verifikator.', 'Mitra · Verifikator', '#E8779F,#B0386B'],
-        ['Bayar ke escrow', 'Transfer, e-wallet, atau QRIS dengan nominal unik. Uang ditahan RODAKES.', 'Admin Keuangan', '#3BB7B0,#0F5C63'],
+        ['Mitra menerima', 'Alat berisiko tinggi dicek surat dokternya oleh Admin.', 'Mitra · Admin', '#E8779F,#B0386B'],
+        ['Bayar ke rekening bersama', 'Transfer bank atau e-wallet dengan nominal unik. Uang ditahan RODAKES.', 'Peminjam · Admin', '#3BB7B0,#0F5C63'],
         ['Serah terima', 'Ketemuan gratis atau diantar. Kode 6 digit dan foto kondisi bersama.', 'Peminjam · Mitra', '#4FA882,#1E6B4E'],
         ['Mekar lagi', 'Alat kembali, Mitra mengisi Mekar Bersih, dana cair, deposit kembali.', 'Mitra', '#F2C14E,#C99A2E'],
     ];
@@ -71,24 +71,22 @@ public_nav();
       <div class="scale" style="position:absolute;inset:0">
         <div class="core"><b style="color:#5A4210">RODAKES</b><small style="color:#6B5114;font-weight:600">jembatan aman</small></div>
         <?php $roles = [
-            ['Peminjam', 'Pinjam Alat', '#C2457A', '#FFF6F9,#F2A7C0', ['Daftar dengan KTP, selfie, dan OTP nomor HP', 'Cari alat, ajukan pinjam, pilih ketemuan atau diantar', 'Bayar ke rekening bersama dengan nominal unik', 'Memberi kode serah terima dan menilai kebersihan alat']],
-            ['Mitra', 'Pinjam Alat', '#B0386B', '#FFF0F5,#EE97B5', ['Mendaftarkan alat dengan foto berkode dan video singkat', 'Menerima atau menolak permintaan pinjam', 'Mengisi checklist Mekar Bersih setelah alat kembali', 'Menerima ' . $b[0] . '% sewa + ongkos antar']],
-            ['Verifikator', 'Masuk Petugas', '#0F5C63', '#F0FAF9,#9ED8EE', ['Mencocokkan KTP dengan selfie, cek NIK ganda', 'Memeriksa bukti status Prioritas A dan B', 'Memverifikasi alat baru sebelum tampil di katalog', 'Memeriksa surat dokter untuk alat risiko tinggi']],
-            ['Admin Keuangan', 'Masuk Petugas', '#1E6B4E', '#F0F9F4,#A6D9BF', ['Mencocokkan bukti bayar dengan mutasi rekening', 'Mencairkan dana Mitra dan mengembalikan deposit', 'Memutuskan sengketa berdasarkan foto sebelum dan sesudah', 'Mencatat Dana Sosial dan Dana Perlindungan']],
-            ['Pengelola', 'Masuk Petugas', '#8A6A1E', '#FFFBEE,#F2D58A', ['Melihat laporan transaksi dan komisi', 'Mengatur tarif batas, komisi, dan ongkos zona', 'Menangani banding sengketa', 'Membuat dan menonaktifkan akun petugas']],
+            ['Peminjam', 'yang butuh alat', '#C2457A', '#FFF6F9,#F2A7C0', ['Daftar dengan KTP dan selfie', 'Cari alat, ajukan pinjam, pilih ketemuan atau diantar', 'Bayar ke rekening bersama dengan nominal unik', 'Memberi kode serah terima dan menilai kebersihan alat']],
+            ['Mitra', 'pemilik alat', '#B0386B', '#FFF0F5,#EE97B5', ['Mendaftarkan alat dengan foto berkode', 'Menerima atau menolak permintaan pinjam', 'Mengisi checklist Mekar Bersih setelah alat kembali', 'Menerima ' . $b[0] . '% sewa + ongkos antar']],
+            ['Admin', 'penjaga kolam', '#0F5C63', '#F0FAF9,#9ED8EE', ['Mencocokkan KTP dengan selfie, cek NIK ganda', 'Memeriksa alat baru, surat dokter, dan status Prioritas', 'Mencocokkan pembayaran, mencairkan dana Mitra dan deposit', 'Memutuskan sengketa dan mengatur batas tarif']],
         ];
-        foreach ($roles as $i => [$n, $d, $c, $g, $t]): $a = $i * 72; ?>
+        foreach ($roles as $i => [$n, $d, $c, $g, $t]): $a = $i * intdiv(360, count($roles)); ?>
           <button type="button" class="petal-btn<?= $i === 0 ? ' on' : '' ?>" data-role="<?= $i ?>" data-color="<?= $c ?>" data-grad="<?= $g ?>" style="transform:rotate(<?= $a ?>deg) translateY(-138px);background:<?= $i === 0 ? $c : 'linear-gradient(180deg,' . $g . ')' ?>"><span style="transform:rotate(<?= -$a ?>deg)"><b><?= e($n) ?></b><small><?= e($d) ?></small></span></button>
         <?php endforeach; ?>
       </div>
     </div>
     <div class="role-panel">
-      <p class="eyebrow" style="color:var(--pink3)" data-rv="right">Lima kelopak, satu teratai</p>
+      <p class="eyebrow" style="color:var(--pink3)" data-rv="right">Tiga peran, satu teratai</p>
       <h2 class="h2" data-rv="right">Setiap orang hanya melihat tugasnya.</h2>
       <p class="lead" style="font-size:16px">Klik satu kelopak untuk melihat apa yang dikerjakan peran itu.</p>
       <?php foreach ($roles as $i => [$n, $d, $c, $g, $t]): ?>
         <div class="glass card role-box" data-box="<?= $i ?>" <?= $i ? 'hidden' : '' ?>>
-          <div class="row" style="margin-bottom:12px"><b style="font-size:22px;color:<?= $c ?>"><?= e($n) ?></b><span class="pill info" style="margin-left:auto">Pintu <?= e($d) ?></span></div>
+          <div class="row" style="margin-bottom:12px"><b style="font-size:22px;color:<?= $c ?>"><?= e($n) ?></b><span class="pill info" style="margin-left:auto"><?= e($d) ?></span></div>
           <ul><?php foreach ($t as $x) echo '<li>' . e($x) . '</li>'; ?></ul>
         </div>
       <?php endforeach; ?>
@@ -111,6 +109,7 @@ public_nav();
         <div class="row" style="justify-content:space-between;border-top:1px solid rgba(15,92,99,.1);padding-top:10px"><span><span class="price"><?= rp($a['tarif']) ?></span><small class="muted"> /hari</small></span><small class="muted">deposit <?= rp($a['deposit']) ?></small></div>
       </a>
     <?php endforeach; ?>
+    <?php if (!$alat): ?><div class="glass card empty" style="grid-column:1/-1">Katalog masih kosong. Jadilah yang pertama meminjamkan alat!<br><a class="btn green round" style="margin-top:12px" href="<?= base_url('daftar.php') ?>">Daftarkan alat</a></div><?php endif; ?>
   </div>
 </section>
 
@@ -137,9 +136,9 @@ public_nav();
   <div class="safety">
     <?php $saf = [
         ['Rekening bersama', 'Sewa dan deposit ditahan RODAKES. Mitra dibayar setelah alat kembali tanpa sengketa.', 'M3 10h18M5 10V20h14V10M12 3l9 5H3z', '#F06C9B,#C2457A'],
-        ['Identitas berlapis', 'KTP, selfie memegang KTP, dan OTP. Satu NIK hanya untuk satu akun.', 'M4 5h16v14H4zM9 11a2 2 0 1 0 0-.1M14 10h4M14 14h3', '#3BB7B0,#0F5C63'],
+        ['Identitas berlapis', 'KTP dan selfie memegang KTP, dicek admin. Satu NIK hanya untuk satu akun.', 'M4 5h16v14H4zM9 11a2 2 0 1 0 0-.1M14 10h4M14 14h3', '#3BB7B0,#0F5C63'],
         ['Kode serah terima', 'Status berubah menjadi Dipinjam hanya setelah Mitra memasukkan kode 6 digit milik Peminjam.', 'M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5zM12 15v2', '#4FA882,#1E6B4E'],
-        ['Foto dari kamera', 'Foto kondisi alat bertanggal otomatis, diambil saat serah terima dan pengembalian.', 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', '#E8779F,#B0386B'],
+        ['Foto kondisi alat', 'Foto kondisi alat tercatat waktunya, diambil saat serah terima dan pengembalian.', 'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', '#E8779F,#B0386B'],
         ['Pusat sengketa', 'Kedua pihak kirim bukti 2×24 jam, keputusan 3×24 jam, banding satu kali.', 'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', '#7CC6A4,#2F8F6B'],
         ['Level kepercayaan', 'Tunas, Kuncup, Mekar. Makin sering lancar, makin kecil deposit.', 'M12 21V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7zM12 14c0-3-2.5-5.5-6-5.5 0 3 2.5 5.5 6 5.5z', '#F2C14E,#C99A2E'],
     ];
@@ -165,7 +164,7 @@ public_nav();
         ['Apakah RODAKES punya gudang alat?', 'Tidak. Alat tetap di rumah Mitra. RODAKES menjadi perantara: verifikasi identitas, rekening bersama, checklist kebersihan, dan pusat sengketa.'],
         ['Bagaimana kalau alat yang kuterima rusak atau tidak sesuai?', 'Laporkan dalam masa periksa 2 jam setelah serah terima. Uangmu kembali penuh dan Mitra terkena strike.'],
         ['Siapa yang bisa meminjam gratis?', 'Pemegang KIS-PBI atau SKTM (Prioritas A, gratis) dan lansia/penyandang disabilitas (Prioritas B, diskon 50%). Selisihnya ditanggung Dana Sosial.'],
-        ['Bisa bayar tunai?', 'Tidak. Semua lewat transfer bank, e-wallet, atau QRIS ke rekening bersama supaya ada bukti yang jelas.'],
+        ['Bisa bayar tunai?', 'Tidak. Semua lewat transfer bank atau e-wallet ke rekening bersama supaya ada bukti yang jelas.'],
         ['Alatnya dibersihkan bagaimana?', 'Mitra mengisi checklist Mekar Bersih: lap sabun, disinfeksi alkohol 70%, ganti komponen sekali pakai, lalu foto. Peminjam berikutnya menilai kebersihannya.'],
         ['Kalau alat yang kucari sedang dipinjam?', 'Masuk daftar tunggu. Begitu alat kembali dan lolos Mekar Bersih, kamu dikabari.'],
     ];

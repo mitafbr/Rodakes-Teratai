@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     redirect('mitra/alat.php');
 }
-$list = all('SELECT a.*, (SELECT COUNT(*) FROM pinjaman p WHERE p.alat_id=a.id AND p.status NOT IN ("ditolak","dibatalkan")) n FROM alat a WHERE a.mitra_id=? ORDER BY a.id DESC', [$u['id']]);
+$list = all("SELECT a.*, (SELECT COUNT(*) FROM pinjaman p WHERE p.alat_id=a.id AND p.status NOT IN ('ditolak','dibatalkan')) n FROM alat a WHERE a.mitra_id=? ORDER BY a.id DESC", [$u['id']]);
 dash_start('Alat saya', 'emerald', menu_mitra($u), 'mitra/alat.php', ['switch' => mode_switch('m'), 'who' => 'Mitra · ' . $u['level']]);
 ?>
 <div class="page-head"><div style="flex:1"><h1>Alat saya</h1><span class="sub">Tarif kamu yang tentukan, dalam batas wajar per kategori (BR-01).</span></div><a class="btn green round" href="<?= base_url('mitra/daftar_alat.php') ?>">+ Daftarkan alat</a></div>
@@ -28,7 +28,7 @@ dash_start('Alat saya', 'emerald', menu_mitra($u), 'mitra/alat.php', ['switch' =
     <div class="glass card stack rv">
       <div class="alat-img" style="height:130px"><?= alat_pill($a['status']) ?><?php if ($a['foto1']): ?><?= foto_alat($a['foto1'], 'Foto ' . $a['nama']) ?><?php else: ?><span class="ico"><?= icon_alat($a) ?></span><?php endif; ?></div>
       <div class="row" style="justify-content:space-between"><b style="font-size:16px"><?= e($a['nama']) ?></b><small class="muted"><?= e($a['kode']) ?></small></div>
-      <small class="muted">dipinjam <?= (int)$a['n'] ?> kali · terbantu <?= (int)$a['terbantu'] ?> orang<?= $a['status'] === 'verifikasi' ? ' · menunggu cek Verifikator' : '' ?><?= $a['status'] === 'ditolak' ? ' · ' . e($a['catatan_verif']) : '' ?></small>
+      <small class="muted">dipinjam <?= (int)$a['n'] ?> kali · terbantu <?= (int)$a['terbantu'] ?> orang<?= $a['status'] === 'verifikasi' ? ' · menunggu cek Admin' : '' ?><?= $a['status'] === 'ditolak' ? ' · ' . e($a['catatan_verif']) : '' ?></small>
       <form method="post" class="row"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $a['id'] ?>"><input type="hidden" name="aksi" value="tarif">
         <span class="small" style="font-weight:700;flex:1">Tarif/hari</span><input class="in" type="number" name="tarif" step="500" min="1000" max="<?= (int)setting('max_' . $a['kategori'], 10000) ?>" value="<?= (int)$a['tarif'] ?>" style="width:120px;min-height:42px"><button class="btn sm">Simpan</button></form>
       <small class="muted">Batas kategori <?= e($a['kategori']) ?>: <?= rp(setting('max_' . $a['kategori'], 10000)) ?></small>

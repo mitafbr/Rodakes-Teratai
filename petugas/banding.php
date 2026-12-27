@@ -1,5 +1,5 @@
 <?php
-/** RODAKES — Putusan banding sengketa, bersifat final (Pengelola). Copyright © 2026 RODAKES · mitafbr. */
+/** RODAKES — Putusan banding sengketa, bersifat final (Admin). Copyright © 2026 RODAKES · mitafbr. */
 require __DIR__ . '/../includes/bootstrap.php';
 require __DIR__ . '/_lib.php';
 $me = require_role(['pengelola']);
@@ -19,14 +19,14 @@ $list = all("SELECT s.*, p.kode pkode, p.deposit, p.denda, a.nama alat_nama, b.n
 $final = all("SELECT s.kode, s.jenis, s.banding_putusan, s.potongan FROM sengketa s WHERE s.status='final' ORDER BY s.id DESC LIMIT 8");
 staff_start('Banding', 'petugas/banding.php');
 ?>
-<div class="page-head"><div style="flex:1"><span class="sub">Pengelola</span><h1>Banding sengketa</h1><span class="sub">Setiap pihak boleh banding satu kali. Putusan Pengelola bersifat final.</span></div></div>
+<div class="page-head"><div style="flex:1"><span class="sub">Admin</span><h1>Banding sengketa</h1><span class="sub">Setiap pihak boleh banding satu kali. Putusan Admin bersifat final.</span></div></div>
 <?php if (!$list): ?><div class="glass card empty rv">Tidak ada banding yang menunggu.</div><?php endif; ?>
 <?php foreach ($list as $s): $foto = all('SELECT * FROM foto_kondisi WHERE pinjaman_id=? ORDER BY tahap DESC, id LIMIT 4', [$s['pinjaman_id']]); ?>
 <section class="glass card stack rv">
   <div class="row"><span style="flex:1"><small style="font-weight:800;letter-spacing:.12em;color:var(--gold, #B8892A)"><?= e($s['kode']) ?> · <?= e($s['pkode']) ?></small><br><b style="font-size:19px"><?= e($s['jenis']) ?> · <?= e($s['alat_nama']) ?></b><br><small class="muted"><?= e($s['peminjam_nama']) ?> ↔ <?= e($s['mitra_nama']) ?></small></span><?= pill('Banding', 'gold') ?></div>
   <div class="grid g3">
     <div class="glass" style="border-radius:18px;padding:12px"><small style="font-weight:800">LAPORAN</small><p class="small" style="margin:4px 0"><?= nl2br(e($s['deskripsi'])) ?></p><?php if ($s['tanggapan']): ?><small class="muted">Tanggapan: <?= e($s['tanggapan']) ?></small><?php endif; ?></div>
-    <div class="glass" style="border-radius:18px;padding:12px"><small style="font-weight:800">KEPUTUSAN AWAL · <?= e($s['pemutus'] ?: 'Admin Keuangan') ?></small><p class="small" style="margin:4px 0"><?= e($s['keputusan']) ?></p><b><?= $s['potongan'] ? 'Potongan ' . rp($s['potongan']) : 'Tanpa potongan' ?></b></div>
+    <div class="glass" style="border-radius:18px;padding:12px"><small style="font-weight:800">KEPUTUSAN AWAL · <?= e($s['pemutus'] ?: 'Admin') ?></small><p class="small" style="margin:4px 0"><?= e($s['keputusan']) ?></p><b><?= $s['potongan'] ? 'Potongan ' . rp($s['potongan']) : 'Tanpa potongan' ?></b></div>
     <div class="glass" style="border-radius:18px;padding:12px;background:rgba(226,181,74,.16)"><small style="font-weight:800">ALASAN BANDING</small><p class="small" style="margin:4px 0"><?= nl2br(e($s['banding_alasan'])) ?></p></div>
   </div>
   <?php if ($foto): ?><div class="grid g4"><?php foreach ($foto as $fk) echo berkas($fk['file'], $fk['tahap'] === 'serah' ? 'Saat serah' : 'Saat kembali'); ?></div><?php endif; ?>

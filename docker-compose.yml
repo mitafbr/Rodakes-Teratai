@@ -1,72 +1,43 @@
-# RODAKES — jalankan semua dengan:  docker compose up -d
-#   Web         → http://localhost:8080
-#   phpMyAdmin  → http://localhost:8081   (langsung masuk, tanpa login)
-#   MariaDB     → localhost:3307  user: rodakes  sandi: rodakes123
+# RODAKES — jalankan di laptop dengan:  docker compose up -d --build
+#   Web → http://localhost:8080
 # Copyright © 2026 RODAKES · mitafbr. All Rights Reserved.
-
 name: rodakes
 
 services:
   web:
     build: .
-    container_name: rodakes-web
     ports:
       - "8080:80"
     environment:
       DB_HOST: db
-      DB_PORT: 3306
+      DB_PORT: 5432
       DB_NAME: rodakes
       DB_USER: rodakes
-      DB_PASS: rodakes123
-      TZ: Asia/Jakarta
+      DB_PASS: rodakes-lokal
+      DB_SSL: disable
     volumes:
-      # kode di laptop langsung dipakai container: edit di VS Code, simpan, refresh browser
-      - ./:/var/www/html
+      - ./:/app
     depends_on:
       db:
         condition: service_healthy
-    restart: unless-stopped
 
   db:
-    image: mariadb:11.4
-    container_name: rodakes-db
+    image: postgres:17
     environment:
-      MARIADB_ROOT_PASSWORD: rodakes-root
-      MARIADB_DATABASE: rodakes
-      MARIADB_USER: rodakes
-      MARIADB_PASSWORD: rodakes123
+      POSTGRES_DB: rodakes
+      POSTGRES_USER: rodakes
+      POSTGRES_PASSWORD: rodakes-lokal
       TZ: Asia/Jakarta
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
-      - --default-time-zone=+07:00
-    ports:
-      - "3307:3306"
+      PGTZ: Asia/Jakarta
+    command: ["postgres", "-c", "timezone=Asia/Jakarta", "-c", "search_path=rodakes"]
     volumes:
-      - db-data:/var/lib/mysql
-      # dijalankan otomatis SEKALI saat database pertama kali dibuat
-      - ./database/rodakes.sql:/docker-entrypoint-initdb.d/01-rodakes.sql:ro
+      - db-data:/var/lib/postgresql/data
+      - ./database/skema.sql:/docker-entrypoint-initdb.d/01-skema.sql:ro
     healthcheck:
-      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      test: ["CMD-SHELL", "pg_isready -U rodakes"]
       interval: 5s
       timeout: 5s
       retries: 30
-    restart: unless-stopped
-
-  phpmyadmin:
-    image: phpmyadmin:5.2
-    container_name: rodakes-pma
-    ports:
-      - "8081:80"
-    environment:
-      PMA_HOST: db
-      PMA_USER: rodakes
-      PMA_PASSWORD: rodakes123
-      UPLOAD_LIMIT: 64M
-    depends_on:
-      db:
-        condition: service_healthy
-    restart: unless-stopped
 
 volumes:
   db-data:

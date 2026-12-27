@@ -7,9 +7,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $t = post('tipe') === 'A' ? 'A' : (post('tipe') === 'B' ? 'B' : throw new RuntimeException('Pilih Prioritas A atau B.'));
         $dok = upload('dok', 'prioritas', ['jpg', 'jpeg', 'png', 'webp', 'pdf']);
         q("UPDATE users SET prioritas_ajuan=?, prioritas_dok=?, prioritas_status='menunggu' WHERE id=?", [$t, $dok, $u['id']]);
-        foreach (all("SELECT id FROM users WHERE role='verifikator' AND aktif=1") as $v) notify((int)$v['id'], 'Ajuan Prioritas', $u['nama'] . ' mengajukan Prioritas ' . $t . '.');
-        flash('Pengajuan Prioritas ' . $t . ' terkirim ke Verifikator.');
-    } catch (Throwable $e) { flash($e->getMessage(), 'err'); }
+        notify_admin('Ajuan Prioritas', $u['nama'] . ' mengajukan Prioritas ' . $t . '.');
+        flash('Pengajuan Prioritas ' . $t . ' terkirim ke Admin.');
+    } catch (Throwable $e) { flash(pesan_galat($e), 'err'); }
     redirect('peminjam/kartu.php');
 }
 $no = sprintf('RDK-%s-%06d', date('Y', strtotime($u['created_at'])), 16000 + (int)$u['id'] * 7 + 6);
@@ -38,14 +38,14 @@ dash_start('Kartu anggota', 'aqua', menu_peminjam($u), 'peminjam/kartu.php', ['s
     <div class="glass card stack rv">
       <b style="font-size:17px">Status Prioritas</b>
       <?php if ($u['prioritas'] !== 'Reguler'): ?><div class="alert info">Kamu terdaftar <b>Prioritas <?= e($u['prioritas']) ?></b> — <?= $u['prioritas'] === 'A' ? 'tarif sewa gratis' : 'diskon 50%' ?>, ditanggung Dana Sosial.</div>
-      <?php elseif ($u['prioritas_status'] === 'menunggu'): ?><div class="alert gold">Pengajuan Prioritas <?= e($u['prioritas_ajuan']) ?> sedang diperiksa Verifikator (maks. 1×24 jam).</div>
+      <?php elseif ($u['prioritas_status'] === 'menunggu'): ?><div class="alert gold">Pengajuan Prioritas <?= e($u['prioritas_ajuan']) ?> sedang diperiksa Admin (maks. 1×24 jam).</div>
       <?php else: ?>
         <?php if ($u['prioritas_status'] === 'ditolak'): ?><div class="alert err">Pengajuan sebelumnya ditolak. Kamu bisa mengajukan lagi dengan dokumen yang lebih jelas.</div><?php endif; ?>
         <form method="post" enctype="multipart/form-data" class="stack"><?= csrf_field() ?>
           <label class="opt"><input type="radio" name="tipe" value="A" required><b>Prioritas A · gratis</b><small>Pemegang KIS-PBI atau SKTM kelurahan</small></label>
           <label class="opt"><input type="radio" name="tipe" value="B"><b>Prioritas B · diskon 50%</b><small>Lansia (60+) atau penyandang disabilitas</small></label>
           <label class="drop"><input type="file" name="dok" accept="image/*,application/pdf" required><b>Foto dokumen pendukung</b><small>KIS-PBI / SKTM / kartu lansia / kartu disabilitas</small></label>
-          <button class="btn teal">Kirim ke Verifikator</button>
+          <button class="btn teal">Kirim ke Admin</button>
         </form>
       <?php endif; ?>
     </div>
@@ -62,7 +62,7 @@ dash_start('Kartu anggota', 'aqua', menu_peminjam($u), 'peminjam/kartu.php', ['s
     g.fillStyle = gr; if (g.roundRect) { g.beginPath(); g.roundRect(0, 0, 960, 600, 48); g.fill(); } else g.fillRect(0, 0, 960, 600);
     g.fillStyle = '#fff'; g.font = '800 40px sans-serif'; g.fillText('RODAKES', 56, 96);
     g.font = '600 26px sans-serif'; g.fillText('Nomor anggota', 56, 400); g.font = '800 46px sans-serif'; g.fillText(<?= json_encode($no) ?>, 56, 454);
-    g.font = '700 30px sans-serif'; g.fillText(<?= json_encode($u['nama'] . ' · Level ' . $u['level']) ?>, 56, 510);
+    g.font = '700 30px sans-serif'; g.fillText(<?= json_encode($u['nama'] . ' · Level ' . $u['level'], JSON_HEX_TAG | JSON_HEX_AMP) ?>, 56, 510);
     var img = document.querySelector('#qr img') || document.querySelector('#qr canvas');
     g.fillStyle = '#fff'; g.fillRect(730, 330, 190, 190); if (img) try { g.drawImage(img, 740, 340, 170, 170); } catch (e) {}
     var a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'kartu-rodakes-' + <?= json_encode($no) ?> + '.png'; document.body.appendChild(a); a.click(); a.remove();

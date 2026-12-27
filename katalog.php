@@ -5,7 +5,7 @@ require __DIR__ . '/includes/bootstrap.php';
 $alat = all("SELECT a.*, u.level AS mitra_level, (SELECT COUNT(*) FROM daftar_tunggu d WHERE d.alat_id=a.id) AS antre
              FROM alat a JOIN users u ON u.id=a.mitra_id
              WHERE a.status IN ('tersedia','dipinjam','dibersihkan') AND a.tampil=1
-             ORDER BY FIELD(a.status,'tersedia','dipinjam','dibersihkan'), a.nama");
+             ORDER BY CASE a.status WHEN 'tersedia' THEN 1 WHEN 'dipinjam' THEN 2 ELSE 3 END, a.nama");
 page_start('Katalog alat', 'lagoon', ['css' => ['public.css']]);
 public_nav();
 ?>
@@ -13,7 +13,7 @@ public_nav();
   <div class="row" style="justify-content:space-between;margin-bottom:22px">
     <div><p class="eyebrow">Katalog</p><h1 class="h2">Cari alat kesehatan</h1><p class="lead" style="font-size:15px">Hanya kecamatan yang terlihat. Alamat Mitra terbuka setelah pembayaran terverifikasi.</p></div>
     <div class="stack" style="gap:10px;min-width:min(420px,100%)">
-      <label class="glass row" style="border-radius:999px;padding:0 16px;gap:8px;flex-wrap:nowrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A6B70" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="sr">Cari</span><input data-search class="in" style="border:0;background:transparent;box-shadow:none;flex:1;min-width:0" placeholder="Cari kursi roda, walker, nebulizer…"></label>
+      <label class="glass row" style="border-radius:999px;padding:0 16px;gap:8px;flex-wrap:nowrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A6B70" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="sr">Cari</span><input data-search class="in" style="border:0;background:transparent;box-shadow:none;flex:1;min-width:0" aria-label="Cari alat" placeholder="Cari kursi roda, walker, nebulizer…"></label>
       <div class="chips glass" data-filter style="padding:5px;border-radius:999px">
         <?php foreach (['Semua', 'Mobilitas', 'Pernapasan', 'Alat ukur', 'Perawatan'] as $i => $c): ?><button type="button" class="chip<?= $i ? '' : ' on' ?>" data-v="<?= e($c) ?>" style="border:0"><?= e($c) ?></button><?php endforeach; ?>
       </div>
@@ -29,6 +29,7 @@ public_nav();
       </a>
     <?php endforeach; ?>
   </div>
+  <?php if (!$alat): ?><div class="glass card empty">Belum ada alat di katalog. Punya alat menganggur? <a href="<?= base_url('daftar.php') ?>">Jadi Mitra pertama →</a></div><?php endif; ?>
   <div id="emptyCat" class="glass empty" style="display:none;margin-top:16px">Belum ada alat yang cocok. Coba kata kunci lain.</div>
 </section>
 <?php public_footer(); page_end(); ?>

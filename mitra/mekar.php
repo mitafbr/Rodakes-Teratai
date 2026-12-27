@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $a) {
             redirect('mitra/mekar.php?mekar=1');
         }
         flash('Checklist tersimpan.');
-    } catch (Throwable $e) { flash($e->getMessage(), 'err'); }
+    } catch (Throwable $e) { flash(pesan_galat($e), 'err'); }
     redirect('mitra/mekar.php?alat=' . $a['id']);
 }
 $cek = $mb ? (json_decode((string)$mb['checklist'], true) ?: []) : [];

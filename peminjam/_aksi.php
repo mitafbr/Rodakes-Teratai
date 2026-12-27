@@ -12,14 +12,15 @@ $antre = (int)val('SELECT COUNT(*) FROM daftar_tunggu WHERE alat_id=?', [$p['ala
 </div>
 <?php switch ($p['status']):
 case 'diajukan': ?>
-  <div class="alert info">Menunggu <?= e($p['mitra_nama'] ?? 'Mitra') ?> menerima permintaanmu (maks. 12 jam).<?= $p['dokter_status'] === 'menunggu' ? ' Surat doktermu juga sedang diperiksa Verifikator.' : '' ?></div>
+  <div class="alert info">Menunggu <?= e($p['mitra_nama'] ?? 'Mitra') ?> menerima permintaanmu (maks. 12 jam).<?= $p['dokter_status'] === 'menunggu' ? ' Surat doktermu juga sedang diperiksa Admin.' : '' ?></div>
   <form method="post" action="<?= base_url('peminjam/aksi.php') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $p['id'] ?>"><input type="hidden" name="aksi" value="batal"><button class="btn danger sm">Batalkan pengajuan</button></form>
 <?php break; case 'cek_dokter': ?>
-  <div class="alert gold">Mitra sudah menerima. Surat dokter sedang diperiksa Verifikator sebelum kamu bisa membayar.</div>
+  <div class="alert gold">Mitra sudah menerima. Surat dokter sedang diperiksa Admin sebelum kamu bisa membayar.</div>
+  <form method="post" action="<?= base_url('peminjam/aksi.php') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $p['id'] ?>"><input type="hidden" name="aksi" value="batal"><button class="btn ghost sm">Batalkan</button></form>
 <?php break; case 'menunggu_bayar': ?>
-  <div class="row"><span>Bayar <b class="price"><?= rp($tagihan['nominal'] ?? $p['total']) ?></b> ke rekening bersama.</span><a class="btn pink" href="<?= base_url('peminjam/bayar.php?id=' . ($tagihan['id'] ?? 0)) ?>">Bayar sekarang</a></div>
+  <div class="row"><span>Bayar <b class="price"><?= rp($tagihan['nominal'] ?? $p['total']) ?></b> ke rekening bersama.</span><a class="btn pink" href="<?= base_url('peminjam/bayar.php?id=' . ($tagihan['id'] ?? 0)) ?>">Bayar sekarang</a><form method="post" action="<?= base_url('peminjam/aksi.php') ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $p['id'] ?>"><input type="hidden" name="aksi" value="batal"><button class="btn ghost sm">Batalkan</button></form></div>
 <?php break; case 'verifikasi_bayar': ?>
-  <div class="alert info">Bukti bayar sedang dicocokkan Admin Keuangan dengan mutasi rekening (biasanya &lt; 1 jam).</div>
+  <div class="alert info">Bukti bayar sedang dicocokkan Admin dengan mutasi rekening.</div>
 <?php break; case 'siap_serah': $m = one('SELECT nama, hp, alamat, kecamatan FROM users WHERE id=?', [$p['mitra_id']]); ?>
   <div class="alert info">Pembayaran terverifikasi. Temui Mitra di <b><?= e($p['tempat'] ?: 'alamat Mitra') ?></b> <?= e($p['waktu_temu']) ?>. Kontak Mitra: <b><?= e($m['hp']) ?></b>.</div>
   <div class="row"><span><small class="muted">Kode serah terima (tunjukkan ke Mitra)</small><br><span class="code" id="<?= $kid ?>s" data-code="<?= e($p['kode_serah']) ?>" data-hidden="1">••• •••</span></span><button type="button" class="btn blue sm" data-reveal-code="<?= $kid ?>s">Tampilkan kode</button></div>

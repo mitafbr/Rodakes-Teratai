@@ -1,8 +1,8 @@
 <?php
-/** RODAKES — Pencairan dana Mitra & pengembalian deposit (Admin Keuangan). Copyright © 2026 RODAKES · mitafbr. */
+/** RODAKES — Pencairan dana Mitra & pengembalian deposit (Admin). Copyright © 2026 RODAKES · mitafbr. */
 require __DIR__ . '/../includes/bootstrap.php';
 require __DIR__ . '/_lib.php';
-$me = require_role(['keuangan']);
+$me = require_role(['pengelola']);
 $SIAP = "SELECT p.*, a.nama alat_nama, m.nama mitra_nama, m.bank mbank, m.rekening mrek, b.nama peminjam_nama, b.bank bbank, b.rekening brek
          FROM pinjaman p JOIN alat a ON a.id=p.alat_id JOIN users m ON m.id=p.mitra_id JOIN users b ON b.id=p.peminjam_id
          WHERE p.status='dikembalikan' AND p.dicairkan=0 AND p.id NOT IN (SELECT pinjaman_id FROM sengketa WHERE status IN ('bukti','banding'))";
@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             q("UPDATE pinjaman SET status='selesai', dicairkan=1 WHERE id=?", [$p['id']]);
             if (!$p['denda'] && !$r['potongan']) q('UPDATE users SET transaksi_lancar=transaksi_lancar+1 WHERE id=?', [$p['peminjam_id']]); // BR-13
             db()->commit();
-        } catch (Throwable $e) { db()->rollBack(); flash('Gagal mencairkan ' . $p['kode'] . ': ' . $e->getMessage(), 'err'); continue; }
+        } catch (Throwable $e) { db()->rollBack(); flash('Gagal mencairkan ' . $p['kode'] . ': ' . pesan_galat($e), 'err'); continue; }
         naik_level((int)$p['peminjam_id']);
         notify((int)$p['mitra_id'], 'Dana cair 💸', rp($r['mitra']) . ' untuk ' . $p['kode'] . ' dikirim ke ' . ($p['mbank'] ?: 'rekeningmu') . '.');
         notify((int)$p['peminjam_id'], 'Deposit kembali', $r['deposit'] > 0 ? 'Deposit ' . rp($r['deposit']) . ' untuk ' . $p['kode'] . ' sudah dikembalikan.' : 'Deposit ' . $p['kode'] . ' habis untuk denda/potongan.');
@@ -34,7 +34,7 @@ $tahan = all("SELECT p.kode, a.nama alat_nama, s.kode skode, s.status sstatus FR
 $riwayat = all("SELECT c.*, p.kode, u.nama FROM pencairan c JOIN pinjaman p ON p.id=c.pinjaman_id JOIN users u ON u.id=c.user_id ORDER BY c.id DESC LIMIT 12");
 staff_start('Pencairan & deposit', 'petugas/pencairan.php');
 ?>
-<div class="page-head"><div style="flex:1"><span class="sub">Admin Keuangan</span><h1>Pencairan & deposit</h1><span class="sub">Cair setelah alat kembali dan tidak ada sengketa terbuka. Mitra: <?= (int)setting('bagi_mitra', 60) ?>% sewa + antar + kit + denda. Peminjam: deposit − denda − potongan.</span></div></div>
+<div class="page-head"><div style="flex:1"><span class="sub">Admin</span><h1>Pencairan & deposit</h1><span class="sub">Cair setelah alat kembali dan tidak ada sengketa terbuka. Mitra: <?= (int)setting('bagi_mitra', 60) ?>% sewa + antar + kit + denda. Peminjam: deposit − denda − potongan.</span></div></div>
 <form method="post" class="glass card stack rv"><?= csrf_field() ?>
   <div class="row"><b style="flex:1;font-size:17px">Siap dicairkan (<?= count($list) ?>)</b><?php if ($list): ?><label class="small row" style="font-weight:700;gap:6px"><input type="checkbox" onclick="this.form.querySelectorAll('[name=\'ids[]\']').forEach(c=>c.checked=this.checked)" style="accent-color:#1E6B4E">pilih semua</label><button class="btn green">Cairkan yang dipilih</button><?php endif; ?></div>
   <div class="scroll-x"><table class="tbl"><thead><tr><th></th><th>Transaksi</th><th>Bagian Mitra</th><th>Deposit kembali</th><th>Pembagian sewa</th></tr></thead><tbody>
