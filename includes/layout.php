@@ -80,8 +80,8 @@ function page_start(string $title, string $theme = 'turquoise', array $opt = [])
 <link rel="icon" href="<?= base_url('assets/img/favicon.svg') ?>" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>?v=3">
-<?php foreach ($opt['css'] ?? [] as $c): ?><link rel="stylesheet" href="<?= base_url('assets/css/' . $c) ?>?v=3">
+<link rel="stylesheet" href="<?= base_url('assets/css/style.css') ?>?v=4">
+<?php foreach ($opt['css'] ?? [] as $c): ?><link rel="stylesheet" href="<?= base_url('assets/css/' . $c) ?>?v=4">
 <?php endforeach; ?>
 </head>
 <body data-theme="<?= e($theme) ?>" class="<?= e($opt['body'] ?? '') ?>">
@@ -102,10 +102,22 @@ function page_end(array $opt = []): void
 <div class="fx-layer" aria-hidden="true"></div>
 <button type="button" class="sfx-btn bar" data-sfx aria-pressed="true" aria-label="Nyalakan atau matikan suara klik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="sfx-on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="sfx-off" d="M17 9l5 6M22 9l-5 6"/></svg><span>Suara</span></button>
 </div>
-<script src="<?= base_url('assets/js/app.js') ?>?v=3"></script>
+<script src="<?= base_url('assets/js/app.js') ?>?v=4"></script>
 </body>
 </html>
 <?php
+}
+
+/** Halaman pesan sederhana (404, 403, dll.) lalu berhenti. */
+function halaman_pesan(int $kode, string $judul, string $isi): never
+{
+    http_response_code($kode);
+    page_start($judul, 'lagoon', ['css' => ['public.css']]);
+    public_nav();
+    echo '<section class="section" style="max-width:640px;padding-top:60px"><div class="glass card stack" style="padding:32px;text-align:center"><h1 style="font-size:28px;font-weight:800">' . e($judul) . '</h1><p class="muted" style="margin:0">' . e($isi) . '</p><div><a class="btn pink round" href="' . base_url() . '">Ke beranda</a></div></div></section>';
+    public_footer();
+    page_end();
+    exit;
 }
 
 /** Kerangka dasbor dengan sidebar kaca bening. $menu = [[href, label, ikon-path, badge?], ...] */
@@ -180,35 +192,27 @@ function mode_switch(string $mode): string
 }
 function menu_petugas(array $u): array
 {
-    if ($u['role'] === 'verifikator') {
-        return [
-            ['petugas/identitas.php', 'Identitas', 'M4 5h16v14H4zM9 11a2 2 0 1 0 0-.1M14 10h4M14 14h3', (int)val("SELECT COUNT(*) FROM users WHERE role='peminjam' AND status_verif='menunggu'")],
-            ['petugas/alat_baru.php', 'Alat baru', 'M4 7l8-4 8 4v10l-8 4-8-4z', (int)val("SELECT COUNT(*) FROM alat WHERE status='verifikasi'")],
-            ['petugas/dokter.php', 'Surat dokter', 'M6 3h9l3 3v15H6zM12 9v6M9 12h6', (int)val("SELECT COUNT(*) FROM pinjaman WHERE dokter_status='menunggu'")],
-            ['petugas/alat.php', 'Kelola alat', 'M4 7h16v13H4zM9 7V4h6v3M12 11v5M9.5 13.5h5'],
-            ['petugas/prioritas.php', 'Status Prioritas', 'M12 21V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7z', (int)val("SELECT COUNT(*) FROM users WHERE prioritas_status='menunggu'")],
-        ];
-    }
-    if ($u['role'] === 'keuangan') {
-        return [
-            ['petugas/pembayaran.php', 'Cocokkan bayar', 'M3 7h18v10H3zM3 11h18', (int)val("SELECT COUNT(*) FROM pembayaran WHERE status='menunggu'")],
-            ['petugas/pencairan.php', 'Pencairan & deposit', 'M12 4v16M8 8h6a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h6', (int)val("SELECT COUNT(*) FROM pinjaman WHERE status='dikembalikan' AND dicairkan=0 AND id NOT IN (SELECT pinjaman_id FROM sengketa WHERE status IN ('bukti','banding'))")],
-            ['petugas/sengketa.php', 'Sengketa', 'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', (int)val("SELECT COUNT(*) FROM sengketa WHERE status='bukti'")],
-        ];
-    }
     return [
         ['petugas/laporan.php', 'Laporan', 'M5 20V10M12 20V4M19 20v-7'],
+        ['petugas/identitas.php', 'Identitas', 'M4 5h16v14H4zM9 11a2 2 0 1 0 0-.1M14 10h4M14 14h3', (int)val("SELECT COUNT(*) FROM users WHERE role='peminjam' AND status_verif='menunggu'")],
+        ['petugas/alat_baru.php', 'Alat baru', 'M4 7l8-4 8 4v10l-8 4-8-4z', (int)val("SELECT COUNT(*) FROM alat WHERE status='verifikasi'")],
+        ['petugas/dokter.php', 'Surat dokter', 'M6 3h9l3 3v15H6zM12 9v6M9 12h6', (int)val("SELECT COUNT(*) FROM pinjaman WHERE dokter_status='menunggu'")],
+        ['petugas/prioritas.php', 'Status Prioritas', 'M12 21V11M12 11c0-4 3-7 7-7 0 4-3 7-7 7z', (int)val("SELECT COUNT(*) FROM users WHERE prioritas_status='menunggu'")],
+        '---',
+        ['petugas/pembayaran.php', 'Cocokkan bayar', 'M3 7h18v10H3zM3 11h18', (int)val("SELECT COUNT(*) FROM pembayaran WHERE status='menunggu'")],
+        ['petugas/pencairan.php', 'Pencairan & deposit', 'M12 4v16M8 8h6a2 2 0 0 1 0 4H10a2 2 0 0 0 0 4h6', (int)val("SELECT COUNT(*) FROM pinjaman WHERE status='dikembalikan' AND dicairkan=0 AND id NOT IN (SELECT pinjaman_id FROM sengketa WHERE status IN ('bukti','banding'))")],
+        ['petugas/sengketa.php', 'Sengketa', 'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', (int)val("SELECT COUNT(*) FROM sengketa WHERE status='bukti'")],
+        ['petugas/banding.php', 'Banding', 'M4 12h12M12 6l6 6-6 6', (int)val("SELECT COUNT(*) FROM sengketa WHERE status='banding'")],
+        '---',
         ['petugas/alat.php', 'Kelola alat', 'M4 7h16v13H4zM9 7V4h6v3M12 11v5M9.5 13.5h5'],
-        ['petugas/tarif.php', 'Tarif & komisi', 'M4 12h16M12 4v16'],
-        ['petugas/banding.php', 'Banding', 'M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z', (int)val("SELECT COUNT(*) FROM sengketa WHERE status='banding'")],
-        ['petugas/akun.php', 'Akun petugas', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'],
+        ['petugas/tarif.php', 'Tarif & rekening', 'M4 12h16M12 4v16'],
+        ['petugas/akun.php', 'Pengguna', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1.5-4 4.5-6 8-6s6.5 2 8 6'],
     ];
 }
-const ROLE_THEME = ['verifikator' => 'ocean', 'keuangan' => 'jade', 'pengelola' => 'golden'];
-const ROLE_NAME = ['verifikator' => 'Verifikator', 'keuangan' => 'Admin Keuangan', 'pengelola' => 'Pengelola', 'peminjam' => 'Peminjam'];
+const ROLE_NAME = ['pengelola' => 'Admin', 'peminjam' => 'Peminjam'];
 function staff_start(string $title, string $active): array
 {
-    $u = require_role(['verifikator', 'keuangan', 'pengelola']);
-    dash_start($title, ROLE_THEME[$u['role']], menu_petugas($u), $active, ['sub' => 'Ruang petugas', 'who' => ROLE_NAME[$u['role']]]);
+    $u = require_role(['pengelola']);
+    dash_start($title, 'golden', menu_petugas($u), $active, ['sub' => 'Ruang admin', 'who' => ROLE_NAME[$u['role']]]);
     return $u;
 }

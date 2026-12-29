@@ -47,13 +47,31 @@ function hitung_biaya(array $alat, array $u, int $hari, string $cara, int $zona,
             'total' => $sewa - $sub + $dep + $ong + $kit + $lay + $unik];
 }
 
+/** Alat sudah dijanjikan ke satu peminjam (diterima Mitra dan belum selesai)? */
+function alat_terpakai(int $alatId): bool
+{
+    return (bool)val("SELECT 1 FROM pinjaman WHERE alat_id=? AND status IN ('cek_dokter','menunggu_bayar','verifikasi_bayar','siap_serah','dipinjam') LIMIT 1", [$alatId]);
+}
+
+/** Batalkan pinjaman yang belum dibayar. true bila berhasil. */
+function batalkan_pinjaman(array $p): bool
+{
+    db()->beginTransaction();
+    $ok = q("UPDATE pinjaman SET status='dibatalkan' WHERE id=? AND status IN ('diajukan','cek_dokter','menunggu_bayar')", [$p['id']])->rowCount() === 1;
+    if ($ok) q("DELETE FROM pembayaran WHERE pinjaman_id=? AND status IN ('belum_bayar','ditolak')", [$p['id']]);
+    if ($ok) q("UPDATE pinjaman SET dokter_status='tidak_perlu' WHERE id=? AND dokter_status='menunggu'", [$p['id']]);
+    db()->commit();
+    return $ok;
+}
+
 /** Alasan seorang peminjam belum boleh meminjam alat ini (null = boleh). */
 function boleh_pinjam(array $u, array $a): ?string
 {
-    if ($u['status_verif'] !== 'disetujui') return 'Akunmu masih diverifikasi. Tunggu Verifikator mencocokkan KTP dan selfie.';
+    if ($u['status_verif'] !== 'disetujui') return 'Akunmu masih diverifikasi. Tunggu admin mencocokkan KTP dan selfie.';
     if ($u['dibekukan_sampai'] && $u['dibekukan_sampai'] >= date('Y-m-d')) return 'Akun dibekukan sampai ' . tgl($u['dibekukan_sampai']) . ' karena 3 strike.';
     if ($a['mitra_id'] == $u['id']) return 'Ini alatmu sendiri.';
     if ($a['status'] !== 'tersedia') return 'Alat sedang tidak tersedia.';
+    if (alat_terpakai((int)$a['id'])) return 'Alat ini sedang diproses untuk peminjam lain. Coba lagi nanti atau pilih alat lain.';
     if ($u['level'] === 'Tunas' && $a['risiko'] === 'tinggi') return 'Level Tunas hanya boleh meminjam alat risiko rendah (BR-10).';
     $aktif = (int)val("SELECT COUNT(*) FROM pinjaman WHERE peminjam_id=? AND status NOT IN ('selesai','ditolak','dibatalkan')", [$u['id']]);
     if ($aktif >= 2) return 'Maksimal 2 pinjaman aktif sekaligus (BR-10).';
@@ -93,7 +111,7 @@ function beri_strike(int $uid, string $alasan): void
     q('UPDATE users SET strike = strike + 1 WHERE id=?', [$uid]);
     $s = (int)val('SELECT strike FROM users WHERE id=?', [$uid]);
     notify($uid, 'Strike ' . $s . '/3', $alasan);
-    if ($s >= 3) q('UPDATE users SET dibekukan_sampai = DATE_ADD(CURDATE(), INTERVAL 30 DAY), strike=0 WHERE id=?', [$uid]);
+    if ($s >= 3) q('UPDATE users SET dibekukan_sampai = CURRENT_DATE + 30, strike=0 WHERE id=?', [$uid]);
 }
 
 /** Rincian pencairan untuk pinjaman yang sudah kembali. */

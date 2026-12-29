@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!hash_equals((string)$p['kode_serah'], $kode)) throw new RuntimeException('Kode serah terima tidak cocok.');
             if (count($fotos) < 2) throw new RuntimeException('Ambil minimal 2 foto kondisi alat bersama peminjam.');
             foreach ($fotos as $f) q("INSERT INTO foto_kondisi (pinjaman_id,tahap,file,diambil_oleh) VALUES (?, 'serah', ?, ?)", [$p['id'], $f, $u['id']]);
-            q("UPDATE pinjaman SET status='dipinjam', tgl_mulai=NOW(), tgl_jatuh_tempo=DATE_ADD(NOW(), INTERVAL hari DAY) WHERE id=?", [$p['id']]);
+            q("UPDATE pinjaman SET status='dipinjam', tgl_mulai=NOW(), tgl_jatuh_tempo=now() + hari * INTERVAL '1 day' WHERE id=?", [$p['id']]);
             q("UPDATE alat SET status='dipinjam' WHERE id=?", [$p['alat_id']]);
             notify((int)$p['peminjam_id'], 'Alat diterima', $p['alat_nama'] . ' tercatat Dipinjam. Masa periksa 2 jam dimulai.');
             flash('Serah terima tercatat. Status: Dipinjam.');
@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             foreach ($fotos as $f) q("INSERT INTO foto_kondisi (pinjaman_id,tahap,file,diambil_oleh) VALUES (?, 'kembali', ?, ?)", [$p['id'], $f, $u['id']]);
             $telat = max(0, (int)ceil((time() - strtotime((string)$p['tgl_jatuh_tempo'])) / 86400));
             $denda = $telat * (int)$p['tarif']; // BR-07
-            q("UPDATE pinjaman SET status=IF(status='sengketa','sengketa','dikembalikan'), tgl_kembali=NOW(), denda=? WHERE id=?", [$denda, $p['id']]);
+            q("UPDATE pinjaman SET status=CASE WHEN status='sengketa' THEN 'sengketa' ELSE 'dikembalikan' END, tgl_kembali=NOW(), denda=? WHERE id=?", [$denda, $p['id']]);
             q("UPDATE alat SET status='dibersihkan' WHERE id=?", [$p['alat_id']]);
             q('INSERT INTO mekar_bersih (alat_id, pinjaman_id, checklist) VALUES (?,?,?)', [$p['alat_id'], $p['id'], '[0,0,0,0,0,0]']);
             notify((int)$p['peminjam_id'], 'Alat dikembalikan', $p['alat_nama'] . ' sudah kembali' . ($denda ? ' (terlambat ' . $telat . ' hari, denda ' . rp($denda) . ')' : '') . '. Jangan lupa beri nilai.');
@@ -37,13 +37,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('mitra/mekar.php?alat=' . $p['alat_id']);
         } elseif (post('aksi') === 'nilai') {
             if (!$p['tgl_kembali']) throw new RuntimeException('Penilaian dibuka setelah alat kembali.');
-            q('INSERT IGNORE INTO rating (pinjaman_id,dari_id,untuk_id,skor1,skor2,komentar) VALUES (?,?,?,?,?,?)', [$p['id'], $u['id'], $p['peminjam_id'], max(1, min(5, (int)post('s1'))), max(1, min(5, (int)post('s2'))), mb_substr(post('komentar'), 0, 250)]);
+            q('INSERT INTO rating (pinjaman_id,dari_id,untuk_id,skor1,skor2,komentar) VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING', [$p['id'], $u['id'], $p['peminjam_id'], max(1, min(5, (int)post('s1'))), max(1, min(5, (int)post('s2'))), mb_substr(post('komentar'), 0, 250)]);
             flash('Penilaian untuk peminjam terkirim.');
         }
-    } catch (Throwable $e) { flash($e->getMessage(), 'err'); }
+    } catch (Throwable $e) { flash(pesan_galat($e), 'err'); }
     redirect('mitra/serah.php');
 }
-$list = all("SELECT p.*, a.nama alat_nama, b.nama peminjam_nama, b.hp FROM pinjaman p JOIN alat a ON a.id=p.alat_id JOIN users b ON b.id=p.peminjam_id WHERE p.mitra_id=? AND (p.status IN ('siap_serah','dipinjam') OR (p.status='sengketa' AND p.tgl_kembali IS NULL)) ORDER BY FIELD(p.status,'siap_serah','dipinjam'), p.tgl_jatuh_tempo", [$u['id']]);
+$list = all("SELECT p.*, a.nama alat_nama, b.nama peminjam_nama, b.hp FROM pinjaman p JOIN alat a ON a.id=p.alat_id JOIN users b ON b.id=p.peminjam_id WHERE p.mitra_id=? AND (p.status IN ('siap_serah','dipinjam') OR (p.status='sengketa' AND p.tgl_kembali IS NULL)) ORDER BY CASE p.status WHEN 'sengketa' THEN 0 WHEN 'siap_serah' THEN 1 ELSE 2 END, p.tgl_jatuh_tempo", [$u['id']]);
 $nilai = all("SELECT p.*, a.nama alat_nama, b.nama peminjam_nama FROM pinjaman p JOIN alat a ON a.id=p.alat_id JOIN users b ON b.id=p.peminjam_id WHERE p.mitra_id=? AND p.tgl_kembali IS NOT NULL AND NOT EXISTS (SELECT 1 FROM rating r WHERE r.pinjaman_id=p.id AND r.dari_id=?) ORDER BY p.tgl_kembali DESC LIMIT 5", [$u['id'], $u['id']]);
 dash_start('Serah terima', 'emerald', menu_mitra($u), 'mitra/serah.php', ['switch' => mode_switch('m'), 'who' => 'Mitra · ' . $u['level']]);
 $foto = '<label class="drop"><input type="file" name="foto[]" accept="image/*" capture="environment" multiple required><b>Ambil 2–4 foto kondisi</b><small>dari kamera, bertanggal otomatis</small></label>';

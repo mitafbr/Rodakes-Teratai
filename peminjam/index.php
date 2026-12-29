@@ -7,7 +7,7 @@ $aktif = all("SELECT p.*, a.nama alat_nama, a.kategori, a.risiko, a.tarif, m.nam
               FROM pinjaman p JOIN alat a ON a.id=p.alat_id JOIN users m ON m.id=p.mitra_id
               WHERE p.peminjam_id=? AND p.status NOT IN ('selesai','ditolak','dibatalkan') ORDER BY p.id DESC", [$u['id']]);
 $riwayat = all("SELECT p.*, a.nama alat_nama FROM pinjaman p JOIN alat a ON a.id=p.alat_id WHERE p.peminjam_id=? ORDER BY p.id DESC LIMIT 5", [$u['id']]);
-$total = (int)val('SELECT COUNT(*) FROM pinjaman WHERE peminjam_id=? AND status NOT IN ("ditolak","dibatalkan")', [$u['id']]);
+$total = (int)val("SELECT COUNT(*) FROM pinjaman WHERE peminjam_id=? AND status NOT IN ('ditolak','dibatalkan')", [$u['id']]);
 $depTahan = (int)val("SELECT COALESCE(SUM(deposit),0) FROM pinjaman WHERE peminjam_id=? AND status IN ('siap_serah','dipinjam','dikembalikan','sengketa')", [$u['id']]);
 $hemat = (int)val("SELECT COALESCE(SUM(a.deposit*8 - p.sewa),0) FROM pinjaman p JOIN alat a ON a.id=p.alat_id WHERE p.peminjam_id=? AND p.status='selesai'", [$u['id']]);
 $kebersihan = val('SELECT AVG(skor1) FROM rating WHERE dari_id=?', [$u['id']]);
@@ -18,7 +18,7 @@ $jam = (int)date('G'); $salam = $jam < 11 ? 'Selamat pagi' : ($jam < 15 ? 'Selam
 
 dash_start('Beranda', 'aqua', menu_peminjam($u), 'peminjam/index.php', ['switch' => mode_switch('p'), 'who' => 'Level ' . $u['level']]);
 ?>
-<?php if ($u['status_verif'] !== 'disetujui'): ?><div class="alert gold glass rv">Akunmu <b><?= $u['status_verif'] === 'ditolak' ? 'ditolak' : 'sedang diverifikasi' ?></b>. <?= e($u['catatan_verif'] ?: 'Verifikator mencocokkan KTP dan selfie maksimal 1×24 jam. Kamu belum bisa meminjam sampai disetujui.') ?></div><?php endif; ?>
+<?php if ($u['status_verif'] !== 'disetujui'): ?><div class="alert gold glass rv">Akunmu <b><?= $u['status_verif'] === 'ditolak' ? 'ditolak' : 'sedang diverifikasi' ?></b>. <?= e($u['catatan_verif'] ?: 'Admin sedang mencocokkan KTP dan selfie. Kamu belum bisa meminjam sampai disetujui.') ?><?php if ($u['status_verif'] === 'ditolak'): ?> <a href="<?= base_url('peminjam/verifikasi.php') ?>">Kirim ulang foto KTP & selfie →</a><?php endif; ?></div><?php endif; ?>
 <div class="glass card row rv" style="gap:24px;padding:26px 28px">
   <div style="flex:1 1 340px"><span class="small muted" style="font-weight:600"><?= $salam ?>,</span><h1 style="font-size:34px;font-weight:800;margin:4px 0 8px"><?= e($u['nama']) ?></h1>
     <p class="muted" style="margin:0;line-height:1.55"><?php if ($aktif): $a0 = $aktif[0]; ?><?= e($a0['alat_nama']) ?> · <?= status_pill($a0['status']) ?><?php if ($a0['status'] === 'dipinjam'): $sisa = (int)ceil((strtotime($a0['tgl_jatuh_tempo']) - time()) / 86400); ?> · sisa <b style="color:var(--pink3)"><?= max(0, $sisa) ?> hari</b><?php endif; ?><?php else: ?>Belum ada pinjaman aktif. <a href="<?= base_url('katalog.php') ?>">Cari alat →</a><?php endif; ?></p></div>

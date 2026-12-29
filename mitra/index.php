@@ -3,7 +3,7 @@
 require __DIR__ . '/../includes/bootstrap.php';
 $u = require_role(['peminjam']);
 $cair = (int)val("SELECT COALESCE(SUM(nominal),0) FROM pencairan WHERE user_id=? AND jenis='mitra'", [$u['id']]);
-$bulan = (int)val("SELECT COALESCE(SUM(nominal),0) FROM pencairan WHERE user_id=? AND jenis='mitra' AND DATE_FORMAT(created_at,'%Y-%m')=DATE_FORMAT(NOW(),'%Y-%m')", [$u['id']]);
+$bulan = (int)val("SELECT COALESCE(SUM(nominal),0) FROM pencairan WHERE user_id=? AND jenis='mitra' AND to_char(created_at,'YYYY-MM')=to_char(NOW(),'YYYY-MM')", [$u['id']]);
 $tahan = 0;
 foreach (all("SELECT * FROM pinjaman WHERE mitra_id=? AND status IN ('siap_serah','dipinjam','dikembalikan','sengketa')", [$u['id']]) as $p) $tahan += rincian_cair($p)['mitra'];
 $terbantu = (int)val('SELECT COALESCE(SUM(terbantu),0) FROM alat WHERE mitra_id=?', [$u['id']]);

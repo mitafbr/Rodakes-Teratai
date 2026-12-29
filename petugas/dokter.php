@@ -1,8 +1,8 @@
 <?php
-/** RODAKES — Pemeriksaan surat dokter untuk alat risiko tinggi (Verifikator). Copyright © 2026 RODAKES · mitafbr. */
+/** RODAKES — Pemeriksaan surat dokter untuk alat risiko tinggi (Admin). Copyright © 2026 RODAKES · mitafbr. */
 require __DIR__ . '/../includes/bootstrap.php';
 require __DIR__ . '/_lib.php';
-$me = require_role(['verifikator']);
+$me = require_role(['pengelola']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $p = one("SELECT * FROM pinjaman WHERE id=? AND dokter_status='menunggu'", [(int)post('id')]);
     if ($p) {
@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $list = all("SELECT p.*, a.nama alat_nama, a.kategori, b.nama peminjam_nama, b.tgl_lahir, b.kecamatan, m.nama mitra_nama FROM pinjaman p JOIN alat a ON a.id=p.alat_id JOIN users b ON b.id=p.peminjam_id JOIN users m ON m.id=p.mitra_id WHERE p.dokter_status='menunggu' ORDER BY p.created_at");
 staff_start('Surat dokter', 'petugas/dokter.php');
 ?>
-<div class="page-head"><div style="flex:1"><span class="sub">Verifikator</span><h1>Surat dokter</h1><span class="sub">Wajib untuk alat risiko tinggi (BR-08). Periksa nama pasien, tanggal maksimal 30 hari, nama & SIP dokter, serta jenis alat yang disarankan.</span></div></div>
+<div class="page-head"><div style="flex:1"><span class="sub">Admin</span><h1>Surat dokter</h1><span class="sub">Wajib untuk alat risiko tinggi (BR-08). Periksa nama pasien, tanggal maksimal 30 hari, nama & SIP dokter, serta jenis alat yang disarankan.</span></div></div>
 <div class="grid auto">
   <?php if (!$list): ?><div class="glass card empty rv">Tidak ada surat dokter yang menunggu.</div><?php endif; ?>
   <?php foreach ($list as $p): ?>

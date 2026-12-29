@@ -1,16 +1,16 @@
 <?php
-/** RODAKES — Laporan bulanan & dampak sosial (Pengelola). Copyright © 2026 RODAKES · mitafbr. */
+/** RODAKES — Laporan bulanan & dampak sosial (Admin). Copyright © 2026 RODAKES · mitafbr. */
 require __DIR__ . '/../includes/bootstrap.php';
 $me = require_role(['pengelola']);
 $bulan = preg_match('/^\d{4}-\d{2}$/', (string)get('bulan')) ? get('bulan') : date('Y-m');
-$W = "DATE_FORMAT(p.created_at,'%Y-%m')=? AND p.status NOT IN ('ditolak','dibatalkan','diajukan')";
+$W = "to_char(p.created_at,'YYYY-MM')=? AND p.status NOT IN ('ditolak','dibatalkan','diajukan')";
 $tx = all("SELECT p.*, a.nama alat_nama, a.kategori, m.nama mitra_nama, b.nama peminjam_nama FROM pinjaman p JOIN alat a ON a.id=p.alat_id JOIN users m ON m.id=p.mitra_id JOIN users b ON b.id=p.peminjam_id WHERE $W ORDER BY p.created_at", [$bulan]);
 if (get('csv')) {
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="laporan-rodakes-' . $bulan . '.csv"');
     $o = fopen('php://output', 'w'); fprintf($o, "\xEF\xBB\xBF");
-    fputcsv($o, ['tanggal', 'kode', 'alat', 'kategori', 'peminjam', 'mitra', 'hari', 'tipe', 'sewa', 'subsidi', 'bagian_mitra', 'rodakes', 'dana_sosial', 'dana_lindung', 'layanan', 'denda', 'status']);
-    foreach ($tx as $t) { $b = bagi((int)$t['sewa']); fputcsv($o, [substr($t['created_at'], 0, 10), $t['kode'], $t['alat_nama'], $t['kategori'], $t['peminjam_nama'], $t['mitra_nama'], $t['hari'], $t['tipe_tarif'], $t['sewa'], $t['subsidi'], $b['mitra'], $b['rodakes'], $b['sosial'], $b['lindung'], $t['biaya_layanan'], $t['denda'], $t['status']]); }
+    baris_csv($o, ['tanggal', 'kode', 'alat', 'kategori', 'peminjam', 'mitra', 'hari', 'tipe', 'sewa', 'subsidi', 'bagian_mitra', 'rodakes', 'dana_sosial', 'dana_lindung', 'layanan', 'denda', 'status']);
+    foreach ($tx as $t) { $b = bagi((int)$t['sewa']); baris_csv($o, [substr($t['created_at'], 0, 10), $t['kode'], $t['alat_nama'], $t['kategori'], $t['peminjam_nama'], $t['mitra_nama'], $t['hari'], $t['tipe_tarif'], $t['sewa'], $t['subsidi'], $b['mitra'], $b['rodakes'], $b['sosial'], $b['lindung'], $t['biaya_layanan'], $t['denda'], $t['status']]); }
     exit;
 }
 $sum = ['sewa' => 0, 'mitra' => 0, 'rodakes' => 0, 'sosial' => 0, 'lindung' => 0, 'layanan' => 0, 'subsidi' => 0];
@@ -23,14 +23,14 @@ foreach ($tx as $t) {
     $orang[$t['peminjam_id']] = 1;
 }
 arsort($kat); arsort($mitra);
-$bulanList = array_column(all("SELECT DISTINCT DATE_FORMAT(created_at,'%Y-%m') b FROM pinjaman ORDER BY b DESC LIMIT 12"), 'b');
+$bulanList = array_column(all("SELECT DISTINCT to_char(created_at,'YYYY-MM') b FROM pinjaman ORDER BY b DESC LIMIT 12"), 'b');
 if (!in_array(date('Y-m'), $bulanList, true)) array_unshift($bulanList, date('Y-m'));
-$user = ['peminjam' => (int)val("SELECT COUNT(*) FROM users WHERE role='peminjam' AND status_verif='disetujui'"), 'mitra' => (int)val('SELECT COUNT(DISTINCT mitra_id) FROM alat'), 'alat' => (int)val("SELECT COUNT(*) FROM alat WHERE status NOT IN ('ditolak','verifikasi')"), 'sengketa' => (int)val("SELECT COUNT(*) FROM sengketa WHERE DATE_FORMAT(created_at,'%Y-%m')=?", [$bulan])];
+$user = ['peminjam' => (int)val("SELECT COUNT(*) FROM users WHERE role='peminjam' AND status_verif='disetujui'"), 'mitra' => (int)val('SELECT COUNT(DISTINCT mitra_id) FROM alat'), 'alat' => (int)val("SELECT COUNT(*) FROM alat WHERE status NOT IN ('ditolak','verifikasi')"), 'sengketa' => (int)val("SELECT COUNT(*) FROM sengketa WHERE to_char(created_at,'YYYY-MM')=?", [$bulan])];
 $tepat = count($tx) ? round(100 * count(array_filter($tx, fn($t) => $t['tgl_kembali'] && !$t['denda'])) / max(1, count(array_filter($tx, fn($t) => $t['tgl_kembali']))), 0) : 0;
 $maxKat = max($kat ?: [1]);
 staff_start('Laporan', 'petugas/laporan.php');
 ?>
-<div class="page-head"><div style="flex:1"><span class="sub">Pengelola</span><h1>Laporan <?= e(bulan_label($bulan)) ?></h1><span class="sub">Transaksi yang sudah diterima Mitra pada bulan ini.</span></div>
+<div class="page-head"><div style="flex:1"><span class="sub">Admin</span><h1>Laporan <?= e(bulan_label($bulan)) ?></h1><span class="sub">Transaksi yang sudah diterima Mitra pada bulan ini.</span></div>
   <div class="chips"><?php foreach ($bulanList as $b): ?><a class="chip<?= $b === $bulan ? ' on' : '' ?>" href="?bulan=<?= $b ?>"><?= e(bulan_label($b)) ?></a><?php endforeach; ?></div>
   <a class="btn gold round" href="?bulan=<?= e($bulan) ?>&csv=1">Unduh CSV</a></div>
 <div class="grid g4">

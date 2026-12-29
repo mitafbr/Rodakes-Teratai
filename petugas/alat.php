@@ -1,19 +1,13 @@
 <?php
-/** RODAKES — Kelola alat: tambah alat baru, ubah data, unggah & ganti foto (Verifikator & Pengelola). Copyright © 2026 RODAKES · mitafbr. */
+/** RODAKES — Kelola alat: tambah alat baru, ubah data, unggah & ganti foto (Admin & Admin). Copyright © 2026 RODAKES · mitafbr. */
 require __DIR__ . '/../includes/bootstrap.php';
 require __DIR__ . '/_lib.php';
-$me = require_role(['verifikator', 'pengelola']);
+$me = require_role(['pengelola']);
 
 $KAT = ['Mobilitas' => 'rendah', 'Pernapasan' => 'tinggi', 'Alat ukur' => 'rendah', 'Perawatan' => 'rendah'];
 $KEC = ['Banyumanik', 'Candisari', 'Gajahmungkur', 'Gayamsari', 'Genuk', 'Gunungpati', 'Mijen', 'Ngaliyan', 'Pedurungan', 'Semarang Barat', 'Semarang Selatan', 'Semarang Tengah', 'Semarang Timur', 'Semarang Utara', 'Tembalang', 'Tugu'];
 $BEBAS = ['tersedia', 'nonaktif', 'verifikasi', 'ditolak'];        // status yang boleh diubah admin
 $IMG = ['jpg', 'jpeg', 'png', 'webp'];
-
-/** Hapus berkas unggahan lama (foto bawaan di assets/ tidak ikut dihapus). */
-function buang_berkas(?string $p): void
-{
-    if ($p && str_starts_with($p, 'uploads/') && is_file(APP_ROOT . '/' . $p)) @unlink(APP_ROOT . '/' . $p);
-}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = (int)post('id');
@@ -25,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             q('DELETE FROM daftar_tunggu WHERE alat_id=?', [$a['id']]);
             q('DELETE FROM mekar_bersih WHERE alat_id=?', [$a['id']]);
             q('DELETE FROM alat WHERE id=?', [$a['id']]);
-            foreach (['foto1', 'foto2', 'foto3', 'foto4', 'video'] as $k) buang_berkas($a[$k]);
+            foreach (['foto1', 'foto2', 'foto3', 'foto4'] as $k) buang_berkas($a[$k]);
             flash($a['nama'] . ' dihapus.');
             redirect('petugas/alat.php');
         }
@@ -40,10 +34,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $max = (int)setting('max_' . $kat, 10000);
         $tarif = (int)post('tarif');
         if ($tarif < 1000 || $tarif > $max) throw new RuntimeException('Tarif harus antara Rp1.000 dan ' . rp($max) . ' per hari untuk kategori ' . $kat . '.');
-        $dep = max(0, (int)post('deposit'));
+        $dep = max(0, min(50000000, (int)post('deposit')));
         $kec = in_array(post('kecamatan'), $KEC, true) ? post('kecamatan') : $KEC[0];
         $kit = $KAT[$kat] === 'tinggi' && post('kit') === 'disediakan' ? 'disediakan' : 'beli_sendiri';
-        $hkit = $kit === 'disediakan' ? max(0, (int)post('harga_kit')) : 0;
+        $hkit = $kit === 'disediakan' ? max(0, min(5000000, (int)post('harga_kit'))) : 0;
 
         // foto: ganti / hapus per slot
         $foto = [];
@@ -71,13 +65,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$mitra) throw new RuntimeException('Pilih Mitra pemilik alat (akun harus sudah terverifikasi).');
         $status = in_array(post('status'), ['tersedia', 'nonaktif'], true) ? post('status') : 'tersedia';
         $kode = kode_alat($KAT[$kat]);
-        q('INSERT INTO alat (kode,mitra_id,nama,kategori,risiko,merek,tarif,deposit,deskripsi,kecamatan,kit_opsi,harga_kit,status,foto1,foto2,foto3,foto4,kode_verif,catatan_verif) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+        $idBaru = tambah('INSERT INTO alat (kode,mitra_id,nama,kategori,risiko,merek,tarif,deposit,deskripsi,kecamatan,kit_opsi,harga_kit,status,foto1,foto2,foto3,foto4,kode_verif,catatan_verif) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
           [$kode, $mitra['id'], $nama, $kat, $KAT[$kat], mb_substr(post('merek'), 0, 60), $tarif, $dep, mb_substr(post('deskripsi'), 0, 1000), $kec, $kit, $hkit, $status, $foto[0], $foto[1], $foto[2], $foto[3], 'ADMIN', 'Ditambahkan oleh ' . $me['nama']]);
-        notify((int)$mitra['id'], 'Alat baru ditambahkan', 'Petugas menambahkan ' . $nama . ' (' . $kode . ') ke akun Mitra-mu.');
+        notify((int)$mitra['id'], 'Alat baru ditambahkan', 'Admin menambahkan ' . $nama . ' (' . $kode . ') ke akun Mitra-mu.');
         flash($nama . ' (' . $kode . ') ditambahkan' . ($status === 'tersedia' ? ' dan langsung tampil di katalog.' : '.'));
-        redirect('petugas/alat.php?id=' . (int)db()->lastInsertId());
+        redirect('petugas/alat.php?id=' . $idBaru);
     } catch (Throwable $e) {
-        flash($e->getMessage(), 'err');
+        flash(pesan_galat($e), 'err');
         redirect('petugas/alat.php?' . ($id ? 'id=' . $id : 'baru=1'));
     }
 }
@@ -92,10 +86,10 @@ staff_start('Kelola alat', 'petugas/alat.php');
 if ($mode === 'daftar'):
     $f = array_key_exists(get('f'), ALAT_STATUS) ? get('f') : '';
     $cari = trim((string)get('q'));
-    $sql = 'SELECT a.*, u.nama mitra_nama, (SELECT COUNT(*) FROM pinjaman p WHERE p.alat_id=a.id) n FROM alat a JOIN users u ON u.id=a.mitra_id WHERE 1';
+    $sql = 'SELECT a.*, u.nama mitra_nama, (SELECT COUNT(*) FROM pinjaman p WHERE p.alat_id=a.id) n FROM alat a JOIN users u ON u.id=a.mitra_id WHERE true';
     $arg = [];
     if ($f) { $sql .= ' AND a.status=?'; $arg[] = $f; }
-    if ($cari !== '') { $sql .= ' AND (a.nama LIKE ? OR a.kode LIKE ? OR u.nama LIKE ?)'; array_push($arg, "%$cari%", "%$cari%", "%$cari%"); }
+    if ($cari !== '') { $sql .= ' AND (a.nama ILIKE ? OR a.kode ILIKE ? OR u.nama ILIKE ?)'; array_push($arg, "%$cari%", "%$cari%", "%$cari%"); }
     $list = all($sql . ' ORDER BY a.id DESC', $arg);
     $hit = []; foreach (all('SELECT status, COUNT(*) n FROM alat GROUP BY status') as $r) $hit[$r['status']] = (int)$r['n'];
     $tanpaFoto = (int)val('SELECT COUNT(*) FROM alat WHERE foto1 IS NULL');
