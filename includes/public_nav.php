@@ -34,7 +34,6 @@ function public_footer(): void
     <span class="brand" style="margin:0"><span class="logo-mark"><?= LOGO_SVG ?></span><b>RODAKES</b></span>
     <span class="small">Copyright © 2026 RODAKES · mitafbr. All Rights Reserved.</span>
     <span class="small"><a href="<?= base_url('privasi.php') ?>" style="color:inherit">Privasi</a> · <a href="<?= base_url('login.php?pintu=petugas') ?>" style="color:inherit">Admin</a><?php if ($k = (string)setting('kontak_admin', '')): ?> · Kontak: <?= e($k) ?><?php endif; ?></span>
-    <span class="small">Tugas Rekayasa Perangkat Lunak · Teknik Informatika UDINUS</span>
   </div>
 </footer>
 <?php
