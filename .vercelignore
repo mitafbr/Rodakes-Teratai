@@ -3,4 +3,3 @@ LICENSE
 Dockerfile
 docker-compose.yml
 database
-bin

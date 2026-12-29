@@ -15,6 +15,9 @@ services:
       DB_USER: rodakes
       DB_PASS: rodakes-lokal
       DB_SSL: disable
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
     volumes:
       - ./:/app
     depends_on:

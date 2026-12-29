@@ -33,21 +33,26 @@ Setiap push ke `main` otomatis dipasang ke produksi. Environment variable yang w
 | `DB_USER` | `rodakes_app.<id proyek Supabase>` |
 | `DB_PASS` | Kata sandi role `rodakes_app` (jangan pernah ditulis di repo) |
 | `DB_SSL` | `require` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Client OAuth dari Google Cloud Console |
+| `ADMIN_EMAIL` | Email Google milik admin (jangan ditulis di repo) |
 
 `/rawat` dipanggil cron Vercel sekali sehari untuk membuang sesi kedaluwarsa.
 
 ## 🐳 Menjalankan di laptop
 
 ```bash
-docker compose up -d --build
-docker compose exec web php bin/aktivasi.php   # cetak tautan sekali pakai untuk membuat akun admin
+GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ADMIN_EMAIL=... docker compose up -d --build
 ```
 
-Buka http://localhost:8080, lalu buka tautan aktivasi tadi. Untuk mengulang dari database kosong: `docker compose down -v`.
+Buka http://localhost:8080. Untuk mengulang dari database kosong: `docker compose down -v`.
 
-## 🔑 Akun admin
+## 🔑 Masuk dengan Google
 
-Akun admin dibuat lewat tautan sekali pakai `/aktivasi?token=…`. Yang disimpan di database hanya sidik token, dan langsung dihapus setelah dipakai. Ganti sandi ada di menu **Pengguna**.
+Semua orang masuk hanya dengan akun Google, tanpa kata sandi RODAKES. Akun baru melengkapi data diri dulu (NIK, KTP, selfie).
+
+Admin adalah **satu** akun Google, yaitu yang emailnya sama dengan `ADMIN_EMAIL`. Kalau nilainya diganti, admin lama langsung tidak bisa masuk.
+
+Client OAuth dibuat di [Google Cloud Console](https://console.cloud.google.com/auth/clients) dengan jenis *Web application* dan *Authorized redirect URI* `https://<domain>/google` (lokal: `http://localhost:8080/google`).
 
 Sebelum menerima pinjaman pertama, isi **Tarif & rekening**: rekening bersama, e-wallet, dan kontak admin. Selama kosong, peminjam belum bisa membayar.
 
@@ -85,7 +90,8 @@ database/skema.sql   skema PostgreSQL
 
 ## 🔒 Keamanan
 
-- Kata sandi di-hash, percobaan masuk dan pendaftaran dibatasi, ganti sandi mengeluarkan sesi lama.
+- Masuk lewat Google (OpenID Connect dengan state, nonce, dan PKCE). RODAKES tidak menyimpan kata sandi.
+- Percobaan masuk dan pendaftaran dibatasi. Akun yang dinonaktifkan langsung keluar.
 - Semua form memakai token CSRF; semua query memakai prepared statement.
 - Foto KTP, selfie, surat dokter, dan bukti bayar hanya bisa dibuka pemiliknya dan admin.
 - Aplikasi masuk ke database dengan role yang hanya punya akses ke skema `rodakes`.

@@ -177,13 +177,13 @@ function kode6(): string { return str_pad((string)random_int(0, 999999), 6, '0',
 function user(): ?array
 {
     static $u = false;
+    global $CFG;
     if ($u === false) {
         $u = !empty($_SESSION['uid']) ? one('SELECT * FROM users WHERE id = ? AND aktif = 1', [$_SESSION['uid']]) : null;
-        if ($u && !hash_equals(versi_sandi($u['password']), (string)($_SESSION['pwv'] ?? ''))) $u = null;   // sandi sudah diganti: sesi lama gugur
+        if ($u && $u['role'] === 'pengelola' && !hash_equals($CFG['admin_email'], (string)$u['email'])) $u = null;   // ADMIN_EMAIL diganti: admin lama gugur
     }
     return $u;
 }
-function versi_sandi(string $hash): string { return substr(hash('sha256', $hash), 0, 24); }
 /** Kabari admin. */
 function notify_admin(string $judul, string $isi): void { foreach (all("SELECT id FROM users WHERE role='pengelola' AND aktif=1") as $a) notify((int)$a['id'], $judul, $isi); }
 function require_role(array $roles): array
@@ -242,6 +242,7 @@ function icon_alat(array $a): string
     elseif (str_contains($n, 'oksigen')) $p = 'M9 7h6v14H9zM10 3h4v4h-4zM12 11v6';
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $p . '"/></svg>';
 }
+require __DIR__ . '/google.php';
 require __DIR__ . '/layout.php';
 require __DIR__ . '/public_nav.php';
 require __DIR__ . '/flow.php';

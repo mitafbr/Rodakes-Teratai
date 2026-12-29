@@ -17,7 +17,7 @@ $jalur = preg_replace('/\.php$/', '', $jalur);
 
 $HALAMAN = [
     '' => 'index', 'index' => 'index', 'katalog' => 'katalog', 'alat' => 'alat', 'login' => 'login', 'daftar' => 'daftar', 'logout' => 'logout',
-    'notifikasi' => 'notifikasi', 'privasi' => 'privasi', 'aktivasi' => 'aktivasi', 'berkas' => 'berkas', 'rawat' => 'rawat',
+    'notifikasi' => 'notifikasi', 'privasi' => 'privasi', 'google' => 'google', 'berkas' => 'berkas', 'rawat' => 'rawat',
     'peminjam' => 'peminjam/index', 'mitra' => 'mitra/index', 'petugas' => 'petugas/laporan', 'petugas/index' => 'petugas/laporan',
 ];
 foreach (['peminjam/index', 'peminjam/ajukan', 'peminjam/aksi', 'peminjam/bantuan', 'peminjam/bayar', 'peminjam/kartu', 'peminjam/pinjaman', 'peminjam/verifikasi',

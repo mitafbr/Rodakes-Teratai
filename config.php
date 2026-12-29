@@ -13,6 +13,12 @@ return [
     'db_user' => $env('DB_USER', 'rodakes'),
     'db_pass' => $env('DB_PASS', ''),
     'db_ssl' => $env('DB_SSL', 'require'),
+    // Masuk dengan Google; admin adalah satu akun Google ini saja.
+    'google_id' => $env('GOOGLE_CLIENT_ID', ''),
+    'google_secret' => $env('GOOGLE_CLIENT_SECRET', ''),
+    'admin_email' => strtolower(trim($env('ADMIN_EMAIL', ''))),
+    'google_auth_url' => $env('GOOGLE_AUTH_URL', 'https://accounts.google.com/o/oauth2/v2/auth'),
+    'google_token_url' => $env('GOOGLE_TOKEN_URL', 'https://oauth2.googleapis.com/token'),
     'app_name' => 'RODAKES',
     'timezone' => 'Asia/Jakarta',
     // Batas satu permintaan di Vercel 4,5 MB. Foto dikecilkan dulu di browser (public/assets/js/app.js).
